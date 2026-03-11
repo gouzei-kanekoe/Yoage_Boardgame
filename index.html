@@ -391,12 +391,6 @@ function Game() {
   const [storyResult, setStoryResult] = useState(null);
   const [vsOppSel, setVsOppSel] = useState([0]); const [vsDiff, setVsDiff] = useState(1);
   const [serveHint, setServeHint] = useState("");
-  const storyScrollRef = useRef(null);
-
-  // Scroll story view back to top when story changes
-  useEffect(() => {
-    if (storyScrollRef.current) storyScrollRef.current.scrollTop = 0;
-  }, [storyResult]);
 
   // Load save on mount
   useEffect(() => {
@@ -597,9 +591,9 @@ function Game() {
     const idx = storyResult.storyIdx;
     const text = ef[idx] ? _dec(_S[idx]) : "";
     return (
-      <div style={{ ...paperBg, minHeight: "100dvh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: pad.lg, overflowY: "auto" }}>
+      <div key={storyResult.id} style={{ ...paperBg, minHeight: "100dvh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: pad.lg, overflowY: "auto" }}>
         {lnk}
-        <div ref={storyScrollRef} style={{ ...crd, maxWidth: mw, width: "100%", padding: pad.lg, textAlign: "center", margin: "auto 0", maxHeight: `calc(100dvh - (${pad.lg} * 2))`, overflowY: "auto" }}>
+        <div style={{ ...crd, maxWidth: mw, width: "100%", padding: pad.lg, textAlign: "center", margin: "auto 0", maxHeight: `calc(100dvh - (${pad.lg} * 2))`, overflowY: "auto" }}>
           <div style={{ fontSize: "clamp(2rem,6vw,2.5rem)", marginBottom: "8px" }}>{storyResult.icon}</div>
           <div style={{ fontFamily: TFONT, fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>{storyResult.name}的故事</div>
           <div style={{ fontSize: sz.md, color: "#7a6b5a", lineHeight: 1.8, marginBottom: pad.lg, textAlign: "left" }}>
