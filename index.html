@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>最強咖啡師 — THE STRONGEST BARISTA</title>
+  <meta name="description" content="A card game by a wandering soul — 街角咖啡店 破曉" />
+  <meta name="theme-color" content="#5C3D2E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body, #root { width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; }
+    body { overscroll-behavior: none; }
+    button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4c4a8; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+const { useState, useCallback, useEffect, useRef } = React;
+
+
+/* ═══════════════════════════════════════════════════════════
+   最強咖啡師 — THE STRONGEST BARISTA v5
+   Story Mode · VS Mode · Persistent Save · Encrypted Stories
+   ═══════════════════════════════════════════════════════════ */
+
+// ─── RUNTIME DECODE ──────────────────────────────────────
+const _p = [100,65,119,78,95,99,65,102,69,95,50,111,50,52];
+const _pw = [89,117,117,115,107,101,77,105,122,117,110,111];
+const _ck = v => v === _pw.map(c => String.fromCharCode(c)).join("");
+const _xk = () => _p.map(c => String.fromCharCode(c)).join("");
+function _dec(b) {
+  try {
+    const k = _xk(), raw = atob(b);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i) ^ k.charCodeAt(i % k.length);
+    return new TextDecoder().decode(bytes);
+  } catch { return ""; }
+}
+const _S = [];
+_S[0]=["g/jKqev4S2ys3ZGKlp2A+fyr0uuu2sl/1fCX0ufhkuPPhcj1rMm5ioijgcTQqcXnpOD1uJze3YjopvP4ut3Ng93Z1tW00evikf78gMHkT1XR777Rys2T9NmM/eqg+5iKlp6GwdGs38Wkw/O5gNbUhvalzciw38CFxdI4jLK4gdLRoeP8p/7tupbG1ozpp+/htuHFgNnW1/i829jelM7ShN35o8OaiaaKgPn8p8TYqePjuqDj1KLjpcz4sN/NjvDv1tW03eXPksDkgMHkT7yy49e1/qbUy7f4yoH2ytfqmtPw6ZLg04f74KDKlI2ykobB0ajDz6XYw7m7/NWa86j2wLvdx4L81Nfmv9zW9pDU24z96qLqoomsqIHO/6vg+6nO3buI6dG05qL3w1Vppvraua7H1ajvpc3IuP/Kg8Pv1cGD3MfgntP9jP3qo8+kiaKijeHaoeP4pvngubHP15n0pP7JtvXKg+LU2uuZ0NzKktLSi+L/quO+h5iegdTxq+X0qcfStrDM27bupu3Kt9XEg/3d1Oi73M3znszbhd3vquO+hpKygP/IqcPopvrOua7m1Ib2p+vHuub3gv7J2smz3MfdkNTbhdzXrfqNjLK2bkuUztOKw8Wg74OHnKeC2PWmzuql3sW3h9jXut+k5+m848OFxdLV863S+OmS1cGK4cuiw7mLiLKCyeaq5+Om+vmwjuPans6i98y8482PxcbXwpvRydGS29WM/eqh5q2HlLWB5e2m6tOp0/W8su3RtOlLfabf76fu1Law69aK4qXPw7rsy4PewdTou9vYzZDR+oXCxqDyoouMi4H2xanz8qn30rm54taO4qXPxbnr0IHf29rtm9vY25TO04f/4KrjvoeHhIHR0Kbq06T24rCO7tG06UuQ+MyKwOiiw62JrpyM+9yoyOKu2sm4rcrUt8Sk2t64ycCBwenbw7Td8sqRxs6E2+Kj1rmHt6GL/fum4uqp3O64oN/Wieum69G5/+mJ+dPb7bbcwuuT9tWG5N+ixbaHtb2N4cet3+FLbKbfvoawl4LJ5qvf8qTh/7q81Nev7a7LwrrH64Ph9d3Ts9fkzH2t3++k8eqwjuPag8ulz8S6086D+tzd077czNmS8MiL89Gg+oSJgI2HwfWt3+5LbKDhrIyyuIPhw6jE6qLmyLq639eh4qTN2bfC1on509vzstzCwJLL14bc9qHnsoeEq43azKbk6aLmx1XUwL3SyOCS08+K2t2t5LiJq7aL/fum3N6m+s63lOTVnvOk09i4+cWP5/fU9p3S0cCf89aH+8KjxI2AjriNw/Oox8yn4tq6ut/UotSo2eC848NsT7yy49St5qnmx7DfzYL4/9Xzudfkw5LI84blz6LFtomajYv9+6riw6nA/7qM+NeR2abrxbr0z4n5wNHvv9P75JHN/4bs9qPTtYejo4Pr4Kv79aXexbmR2tS67aTyx7fyyIPoz9X1ttHA5pHm5oz96qDKvYyytm6i98K69O6ExfnQ75TT+MqT9tWGz92q476Jrr2N+umr8OGkydu8su3RtOlLlM7ThtbJoMyOgI64gsnmq9/xqcD/uoz41I/bpNLzuP/KhcXd0e+/0cH4kcTVi8bvo+a4h42ljPr9qfX0rtrJuqPT17Pepu3KudPig9n31eGJ0/bCk/bVhNT/oee5i4q0gd3vp8PEoubHvLLj1Ib2p+vHt/LIg+jP2+6c0NnOmPLThe7poeeyiZKNgt/qqP3+pvzBuo/N1b/kqPTzuP/Kg/vI1tey0tzEk/TTheT8p9+UjbKSgcL4qMfMp+zPt6Xg16jMqdTvtv7jgd/b1PKD3MH+ksv3hvDzrMm5i4yygPn3qPfAoubHt7Lj1KzBpNPnu9vBg83v3dO+0vLxn9/Whd3loNm/iZ6VjNL8quLsrtrJu43y2pnTqfPIut/wgd/b1MeL0vrckt/9gMHkpt+/ZTjS7NCSyNKE3e2h5bSLirSD3cup9fSkwtOwjuPbtsen1Pu5y/iD8u3V2aHcxuqQ2vaGydat5ZmKjLiA+/Gt3+FLgvrC2sKF3ODHkvLuhNvio/eLiayphsHRrN/FpPHLvLLtOD6L/f1EVYbdzq3pt4qKtov9+6nAxqfl5bqf/9qL4aj30bno/o7w6Nfqm9P/05Lr6YXz36bfs4uKtIHl0KnM1abv3rqX2dG05aj1yrn/yIL939ffvdP/05/76IbO3qbfsGXVgfSk2cK62/KDwuXW0bTb2M2Rxs6F3cqh5JeIsI6M5/arxP2k6P6wjvTWieKk0ve4yNiD2ffX1aXd8sGSwfyM/eqs3oCGs4aC3d2r2e6k7dC3iMTRtOZLfajX8qXf2rmu8tql86TS97j5xY7jydXYqNP4ypjy04rDxaPHnYqcgoHI7KfJ6KTa8Lio69eE66TN2bzjw4/H/Nr/j9H48ZDA5ITT5aDhvoavlov9+6jM2afd+ruI6dek4Kbf4LbCzo7M7dX1ttPq+pDc3IT89qbfsIeRlY3c1avay6jl7bax0tSsy6bE2Ln93Yn509bXv9H0zZ7v0IvI1KLFtomhjoHd36rn46nT8rCO49qa96XN9Lj//Y7P7tXWqNDew5TO3WlLj8XG1+eJ29jNkNH6hcLGoPKiiKiwg93Lqfr9rtrJupTt15vSpuj9u9vBjs3z2/mx3fLCkNfjh/vIpt+wZdqz16fh8rnr0IPdxNDvlNbk55L+0oTV+qz8rYe6vIz31Krn7qTC4rCO49aM6aj2wLb+44P10tfKi9P+xZ7M34vq7arjvoawsILd/qfdwKbD27mx6hLW5NWVzstDpdr5uarA1a3Ypvjwusz3jtLQ3dO+3MrSkcbOh/nroOC/io23gsrlqer2oubHVTiLjLKBycer5fSk4+KwjuPVrdim+PC5zNWD/8jXy6TS//WQ9+KE9f2m37Bl1Yfyp+nSue/Ij+TQ2uaA0urTksbIht3Oo8OaiayCgPn9oePvp/zTt7vd16jMpMDovOPAg8Po2uaA0fjpksHsgMHkT7ey49Wrwaf07rrO0YL939vvgN3ywZjy04bx16DDmomsgoHs56vW7qj757uM6dev+qnC/rro1In509fqutL87pHF4Iv00aHnsoaTso3B+KjH7ab8wbel4tq91qbW4rjQ14P10tr+pdPjyZLL1oTd7arjvoq9vILM0Kbq1KXexbq+6tehxan+/Lj5xYHf29fLmNHCwpD9yYf68qLrgoiZm4zoxK3f4Utspt++iau2jND+oePipdvluK7k27T9pPfFsN/NgOzH2uaA0fbNnsnOi8jUosW2iY6MgfDTrN/Fo+bjupfS1Ijmpc3guvDnifne0e+/PofB+6nAxqfl5bqf/92I6Kj17brjyoPK9dT3ndPX15HQw4bRwafflI2ykofB+kS8482B9snU8a7R/NqY8tOH+Pmjw7uHmpmM6f+rzMWu2sS8suLXkd2m58i4+PWA9fzXzJ3R+PGf5PWAweRPVdXaotHc8pHX3Yz96qzdkYiGrYzj/Kvo0abQ1rqNxNqX+aXPw7vbyon5xdf/ttPM75Hi4Yb96aLFtoeJq4Py4a3f4qT2wbiawde7x6Tm/bj5xYDmzdTMoNPX15TO3orD4qPDu4uKuYHR+6f+7Knv97io69WVyKbE2L3j54TF+dfsvdHkyp/x6If8xq31jYe7hoPa06rn46fO5ryy7Tg+h8H7q+/updzDsI7j1K3mqebHu9regMnO1tW00fPPmPLAgMHroPqLh4+9jeHaqcPop+7UvLLtONfkzZHGzof566LLmouIsobB0azfxaLmyFXR777SyPmVzvmBwcCiw62IqLCA+fqo0/Kk8cuwjvDbr8ekydm73ceC/9nd07PX5Mx9RLj/yoL91dbRtNvYzZLr5orD4qLDrYiosILd/qfk/aTC9Lmu9NG05kuf7PSKw8Wi95yHk5yCwvKpxMyp99KwjuPUvPWlz8O49/CD+8jX4LrT+MqT9NmH+eaiw46HgJyC38Gs38Wj5uO5ru/Xiuio9cq5++6C/dLXyo/S4M6RzsKG3daj1I2LiLKA+fer7+yk6sC4hPPXpOypzNG40NeJ+dPX/7bTzO+SwfCFxf2s35KKrL+D2/Oh4++k1vS2svbUnMenwPm6/+mPxdDU97zT/sWf7NSG7Pat/JOAjriD3fym6tSl2MO6seDUrMupyPm73uGBzNfV9bbT++SRzf+G7Pas3ZGHkL+HwfVEVYDB6qPBroi2goH//6vc7Kf/x7ej5tSo56j29rj5xYn53tHvvz6Hwfuq5OOo3Pm5tuDUtPmk4ui94+eExfnR778+bq7LxFVppNjFt4nl1Z/9qcL+uPnFjvLw1te429jNkNH6hcLGoPKiirupgPvxqufjqMfDuIH53Yjop+PwtuPzg93r2syT1+TDfajX8qXf2rm7/Nui76j17brvxIHzw9f/utzf3pD9yYz96qPTo4uIsoD596f+5afR5LiA5tq91qbtyrzjw2xPuqj/2oHTpcnIsN/NgN3w2uK73OrSkNTbhtDVrN6hjLK2gPzxqufup/rGupbF1aD4rsvCtuHFg/3p2v6l0NzBnvXBisTequOphqicjNDgqez1p+PnubfN2qrppPvYsN/Nj8Dn1/6B0N3ekfjXhuXXoeW0gI64gt33q+HvpvPcu4rk1a7gpPjkuf/IgP/01/2+0/7FkNrDgMHkT1XR777S/cOf39aM/eqh4pKGsJeM4/yp7PWn+Nm6l9LXpOek4MCw396FxdLV8JfS5+GS48+G1Omm37Bl0bTopODhsN/Ng+Di1/+x1+TDlM7SaUuOxOLX54LR2s2Y8tOG5N+s9KqHuryB3cep8/Kl3MOwjuPXsumn/cS40NeA28PV9bbcxsqS48+Lye+t6oWLjLKL/fur7+6p99K6lvrbrdmm7cq59fiD1c7R77A+gdHzqffNqMfKt7vd1a7gpsTYuf3djuf01+q7083+ns/RjP3qo8eSirWOgtfmqMn2pvzBuo/e15n0ovfMVWmi5sm5rPPVsNKk4sS94+eExfnV87nR7PGfx+2G/M+i5o+Ihq+D2/OowtKpw/qwjuPUvPWkx/+5/8KD+9fbxKrc7MmUzt2Aweug+ouHmJ6HwfWt3++o8M66jezVruCp3v+w382D9e7X0brS5/KQ2/SE1M2gzpCMsraHwfpEVYXJ96LDuYejo4HkzqHj76T67bqW+tut2anU77fryI7UyNXcpNL63Z/s1ITb4qDehoqPhYfB9US42/yAwcDayYjW5OeVzvmF3e+h5amLiI6D2/Or4Minzse6l9LXt+uo7Oy63daD+9fb7pLb2M2f6N6L9Nas3ryJjp+N1MCpxeep0eq5u+Lat9mm1f666/GFxd04iK2RgsLXq/LzpOv+u4ri1ozkp9/tf4HB8qffpk/Xkd2m7cq63OqA7d3Xyo/R586S/u6G3c6j1rmGsL6L/funxcun/8e3sdLUv9upwvm73ceJ+dPV+6jc4/KSxtmE9MCg15eLiI6HwfVEVYDB6qLAl4mxlIHs563f4aLmyFXR777R8+6Y8sCAwetPvLLj27bHpPfFvePnhMX51tKS3Of8kdvGhcn3osqZiKefgdb5oeP8oubIVTiIrZGCwter8vOk59m7iuTasden2uu848Nso9eji4urgPn6q/vJpsT/upz13YjoqfDkutTwgcfl1tSy3d79kdLchOvnotuEhrKtgunUq8rsoubHVdbWrdzM8JHW8IbaxqLdiIqXjYzr3a3f76b6zrq639uV66n+/LrT8IDG7NX6mdfkzJHX3YTb4q3+momxsYfB9arm/KnO9LmqwNSv0Kfg57vayoPM0tX1ttDfwZ7044TR4KLLg42ykobB0avQyaf+6rm6/tu24Kf0/bvbzI7w6NbRtNfkw31Eusb4genO1tW01+TDfarn7qf+6rqczdSEx6btyrbh4oHt8dXDo9vYzZ/O04XZyaLDrYiosIH//6f0+6nuzbCO49Wt2Knw5Lrm5oP63NvtkdPM75TO3WlLhcXT1fqE0+D3kuvihtTsquOziqmqgc/MquTGpNjJubr+17Hsp+LXu97hg9rl1cu8FIbB46zf92GC/dLX37/b2M2Sy9eG//it1oCKj52N1/yr+Oik9uKwju7RtOlLlM7ThN7Do9ySip+ki/37quLDpOnqt5Tu1LHGp/Lsu93HhMX50O+U1+TMfa3f76Tzz7CO49S89aTZ+LfA4I/H29Tzu9HA25DU24TUzaDahYCOuIHO2KrkxqTjzbqy8NaJxKbj5rDfwIXF0jhl14TVqPfXucviifnT18qL0u/Ik/PQhcn3oOGyiru5jPbmoePvp+7Uur3F2rfZpc/OtuHLg/XQ2tij29jNk/bfisPsoNWYirivgPn6pvHwqcTOup//1Lrtpc/Fu93HhcXdOIqWoY3Yyqrm/Kfsz7q0w9eQzabtyrr2x4P/yNrOpdL70pHGz4Xb8KP2qoe7hofB9ajX8qTm1LeF/tu16qja1LrZ1oXF3trYo93lz5/a84Xf+qDlpYyytYz25qfe7anV5rad9NuZ/qbw3Lj5xYP/yNvkmNfkw31EuPzkgMb/18Ki0NzBkNXrht3OovOjjLK2bqf/37va3oL90tXwl93l0pLwwYf65qzljomrtoHB7qfJ6KTBzrCO49qD+6nm2bjP0IL/2drahdDax5TO3WlLjsXT1/eG3MfgmPLTisPiosqrh6OjgvbWqOjCpvzBt7/m2rr3pOb9vOPDbE+wjuXdiO6uy8RV"].join("");
+_S[1]=["gf70qNvsS2yh57mKv7yA++OoxuGl3sW6ut/diOim6Ou54OGD6M/W0Y3c4OqT9tSG3eut/KuAjriBweipy8uo8Oa5mvzal/mn/uC728GC/dTR77A+geTOpvXJrtrJu4nl1K3+p+vHt/TcjuTM18GE0/7Fk/T7hfTnrd6oia63i/37q+/SpPrtua/e1o7Ipu3Kt/Tcg/7V2+2R3ebLmPLThcjmoeSXi4q/gcz/q975pMP4uKbz16flpczrut3NifnT1tGN3MLAkfTJhsP/oNiIiKuIh8H1RFWE3sOj3JKKn6SB/+mnycCnzta7iuTWiuKkycKw382Azc7U5r/T/f2QweGG5N+h5LiKlp2D6Mir4fSnydG6i9zXjNylz8O6x+uC/d/Ux5Hb2NuQ/v6E9eKixbaJhYWB1Nam1tGo8/K3kfbdiOio8sO728uA8uXV7oLc7fOQ1NuF7v2t/pGMsraN4dqq5+mo5MG6usrapfOkx8G45cuP7vHXy4zb2M2f+cCG+NWg54qIm4uA//qo2Oqpxdi4qOvUnMek2t66zc2DwPfW17/R9M2Uzt1pS4XF09Xwl9Ln4ZLjz4z96qzdkYqyv4bB0azfxaXb5buJ5deQzaTJxrrG/IHZ1NHvsNfkzH1Et8rwju/11+iI0evimPLThcjrrfmIioyjgt3+p+T9pd7IupfS1LDrp/fTsN/agvjZ1fCX0ufhkuPPhtDEquO+iaWdgfHGqfPypNjSuqLn1ozpp+PBuvv1hcXdOGXRtOim69G4+cWD0tHd063S/cOf39aH/Maiw62JrreM692m9tKu2sS8suLXkd2k8cO33siP5fLV87nR9NCS3viGztag4b6Gr5aD2/Opw/yn+u2wjuPWjOSk/uG44eqOxd/V9bbcxemRzdqM/eqt9ZiMsraHwfur+8mkwu+wjuPWicSp9vO66/GC/9nX+Lzb2N6UztJpoubJuqXA0bTmovfDuP/egNn328+f0N3ekfzNhcvKquO+iIuIg/v7pvXcp/PxuqD516HFp97RvOPDhcXT1tKS0fHLmPLThe7poPubhrGJgeTKqcPooubHvLLiOD6D3tKo3MOky9W5tszWjuKlz864xNOJ+dPV64TR2s2R9eCLxu+s36iIhrGL/eyox+2n/su5sdzXut+m9eW348GJ+dPX4oncxuqQ0sCF3c6g77WLiLKA+fem5O6i5sdVOIyyuI3D1K3f4qjk5rm6/tez3qjhzrr4yIn53tHvvz6HwfuryMyu2sm6usrXovmk0+S6x9uFxd3R778+h8H7qNbupd7Iua7s3YjlovfDVYDB6qD6j4qnkov9+6fdwKnAxLuK4tqS5anR5LfF64n5wNHvvz5upujrueDhg+jP29Oh3PXWn8vxisDooeG0gI64gfH6qcP8p/rtur3n2pLOpPjGt9rsifnT1NSN0uDOkvDThsfro9GahqS0jMH7q9jZoubHVdv5st3s9Z7R4Ib/6qrjvom6pYHAwKve1Kb4wbuI6dWo+6fr5rvbwYHZ493TqdHB+J7M24bdzqPMlIqgooHU1qj2/K7aybuP6des0KnQ3Lj/3oP17tXQi9Ha1p7lx4rq/qbfsGU429jLfUS72MuA3MXW1q3S1tOT9d+K+9qi1ouKupGD2/Oq5eii5sdV2/iu0d7WkvDTjP3qo9ejhrCwg9Tuq8PLpPbiur3f1YPQpsjcudHXg9fJ1/qTFIbB46zf92GPxcbU953Sy86S6vaE2+Kh4q6Jl5mHwfVEt+PNgdnA1POa0tzEkfPLhu/qoOWlhq+Wgf/7qub8p9TXua7m25LIpc/Euvjfg+vp3dO+0evMks7Nhv/4rf25ip+kjOLWqNHspOH/u4rv15Tips/luNTbhcXe1My70dzCktzTheLvrdWDgI64gd3fqP7vqPvnu4rl17/xpMDrvOPDbE+8suPVqPun6+aw382Px/zU953Q38Ge9OOM/fmm379l0bToo/fovePngN3w1/+43cf/lM7dgMHroPqLia69jfrpqufuqeHvuq7H16jUqd3kvOPDhcXT1fqQ08/ek/bUhdn5o8OtiaqbgsLyquXZpsnFuqr03YjopMf/ueDyg8TF2/WJ0dTOkMjVjP3qouqUiK2RgsLXq/Lzp+jeuq7H1L3vqdXFu9vLhcXd0e+/Pm6n/9+24cuAz9XV6YPS1PWR/feGxMOj4IyJr5uL/fun3emk5/K4ruTXkd2uy9W6xviBwPja/qXS7cqR58CH+eyixbaJp62B7M+r4tKm78KwjuPVmMyn/Ne6//GDzPXa/qXR3MKR2MaM/eqt9pSKrqKC+P2r2Nmm4M+4qOvXicam/M6848Nsoee/i4uxgf/7oePvpsrpu4rv17Tvp//euvDAgNH71/Oa0sXNk/bVjP38oMOhiq6ng9vzpuXIqM3RsI7j17HNqNbIttjQgcr/18Ki0/H3kNLjhNz9quO+h7KHgt3CqufjpMLiu4rv14TrovfMVWmi5sm4rvDUqMyj9+i94+ePxcbU953T4suS2dGM/fmm379l0bTopc/DuOf3hMX50O+U0Nnhn+jlhv/xoNy9i4m0jfvLoeP8oubIVdHvvt3C2J/B2Iz9+abfv2XRtOin7sy38siJ+cDR778+h8H7qNXSp8vMvLLt0bTpS32pw/yn+u26qunWjuKk+O250+KJ+dPU5bjd5uKUztOK5/+t0LWMsrmCyvGo0eqo4ci6s/XRtOZLkOLzh/vqo/OTgI64gfzVqdTjp/rMu4jp3YjopcrItuPYgOn+1OW43OPIns3ihPnNo/KYi4iyh8H1RFWAweqs36uJnpWGwdGs38Wk5cq7iuLUt9ekwOu73t2B39vVy4zT8d2S3/2AweSm379l0bTopcrusN/NgfD51Oej0f/fksDkhPbSouCgiYCigdPhq8rCoubHvLLiOD6Cyear2e6pwM66l9bVmMilz8e5z+CAztnV2Kjb2M2Rx9SFzeGg6ICLirmD3tKp88+k3/u5ns7als+o8NO56/KDze/Q75TW5Od9q/DFpPrtuK7k1ozppc/Fuu36gv/Z0e+wPm6i98K4/96A2ffd077cwsCT9tKFyfeh5q2LirSM9MCr5sik2dy9ssnQtMKi98NVgMHqoee/iKach8H1rd/uS4XF09Tno9zO65jy04f8xqDogIiEp4LL/aj86qns9LqO69eK86T//rf61I/G4tT3ndDex5Lb1Yz956bfv2U40cH4kNLUh/vgosO5iZO4jdzVoePvpODIuK7k16T1p//fsN/agPfW29Sq0N7Hksv2hOb0oOG+gI64gP/IqNXpqOHYuIX127X6pc3ItuLPgvvZ0e+wPoLXy6jHzKfu1LeAz9qGyKbP5bDfzYPg5trdktzW7ZLw34vix6zCkIqTqoLi/qbV0qT0ybqp1dea/qTK7LjowYXF3dfqm9HkypP05YX47KDDmouKtIz0wKHj76Xexbaw5de1/qXPzrbhy4/p+tf3htfkw31EvOPNgdnA1POa0fHLmPLTheLvrdWDipaegeXtoePvqeTfup//27fZpMjluOvHj9PU1tW029jAlM7SaaLmybi05dSoyKXJyLrT8IPZzNTUjNLf/5Lb1Yz9+abfv2XRtOilyu66zfeB2vrU7JLRydGR0taKw8Ws5Y6KrqeL/eit3+5LbKLDrYmunILCxKrl5afl9rCO49Ww0qTJwrr1woPT3NrFmNDex5LB+oDB6qD6i4qChYPv4Kbc9aXcw7uL8Ne7y6fz1bzjzIn509bStN3mxZHW8Ir6/qzkqom4voHl7af7+6b8wbiE0Nq+1af88brk+4L72dHvsD6BwO2r19Ol3sW6v+XVruCn7sy649iJ+dPV863S+OmS8eKExdCsybmKvZeHwfVEVYDB6qLAl4mxlIHs56zfxaPm47qX1teh7q7Lwrj/3oHf29fRutL3xJ7b6IXI7aDol4elqYfB9a3f7qb62rmux9eN16fA77r/8Y7v9d3TvtDZx5/J1of57KLzo4qcjYH/6ajDyajmxbmK9NG05qL3wrvY5IPM0tTno9Pc6pDU24XI7aLmm4i6r4LP/qHj76XeyLq639aM5KT3xbn624L91d3TvtHB+JL+7of+yKD6j4uIsofB9a3f7ktsrfWYiI+Di/37q/rapt/5uIjj2p7bp+L6ucDIjs/u1fW20NnMkPPxgMHkT7mu79eK6K7Lwrnr0YPW3tv0pNPg95P20oTv8aDxvoiMuov9+6ri5anh9rqC/tq32abrxbrk+4Dd8NbXst3++pDI1YDB5KDvvYq9m4LF7KnF56nm9rmu2tWB5qfh8rrTzIHt7t3Tvt3H/JH14Iz96qHitIeTnILC8qvH+KPm472yydu24Kfv4bn/yI/+wdf+tNfkw31EvOPNj8fb2s6+0fTmlM7dgMHrosOtia6cgsrIpurUpdjDuJnA2p3XovfMVYDB6qPXo4eUjoH/4Kvh66Tp6rm29NelxqL3zLj85IDG/9fCotLw95LG74Tb4q32g4COuID596vx+af6xrqM59uf/Kn/xrDfwIXF0jiMsriD3eipxeeu2tq8suLXkd2n/eK2w+yFxd04ZdSG9qbax7nr0IPewdrGg9vYzZLr5orh4KPWuYiZm4z0wKjX8qTv3rmA+deR2abtyrDfzY/H/NTyndPT9ZDxzYTVzqLFtoqgooHU1qHj76Tw2LuI6daM5KT47bzjw2xPvLLj2r/Cpc3IttjfhcXd0e+/PofB+6fd56T67biF29es/6L3zLzjzGym376KpZuL/fuo2sGn4+e7jOnXhNWk0vO848OFxdI4Zd2I7kt9qPLApvPzubr+17T1p83YuuHYgNHp1OSM0sXNk/bVhNvioeWwioO0gtj1oePvqPDFtrrb17nfpPHDuc/gj9rg2tqF1+TDfUS8482Azc7X9KzQ2seS1daM/eei+LmAj6qC2PWmzuqu2sS8suI4PoPe0qjcw6TL1bm8x9ui5Kn3wrbj84n509rVmdDcy57M24b50KzkrIqWqIzi1qnF56fQ+bm24N2I6KTlwrvZ2o7t7tvqoNP+xZLf7IrA9arjvoiuv4z0wKrh5aTZxrmx6taM6aj74bzjw2xPvLLj15DOpNPkuvjfgvvZ1tW00fHLlM7dgMHrosOtia6cjPTHp97tpOj+sI7j1LrBqPbAusb4gMzU1te40/7FkcfUi+Ptpt+wjLK4gdfqquXlpMLfuoL+3Yj7ovfDVYDB6qDvg4uKtIHx+KjCzKT+3rCO49q1/qfrzbn/yIDKz9bRqdPQxJ7LzYHBwKfflIyyuYPe0qjcw6TL1bmL5de81Kbr0bn/6Y7F7NT4s9vYzZHb2oXF6aDPoouIsoHO1KjvwK7aybeO+tq11qnd5Lzjw4XF09rJs9zl35/PwYTd7aDIvICOq4fB+kS8482C/dLV+5rQ3seY8tOFyfeg6ICIhKeMwOmr19Ol3MO8su3RtOlLfanD/Kf67bqMwdeKyqT/67biz47C1t3TvtDZx5LB14Xz9KPDu4iuq4Pb86ff46jwzrCO9Nq06Kbo67ng4YPoz9rZs9HB+JLG+orA6K3Yu4iosILY9avf+q7aybqux9eR3aTjybvby47j9dbVtNDcypTO3Wmm+tq5rsfUsMelzci728GB4s3d077T4PeS8NOLxu+h57KLir+B7Oer79Kk7vK6jPjbtP6mw8u848NsT7yy49Wrwaf07rrO0Yn53tT2sNz1yJ7M24bdzqrjs4yyuW6i98K5+sOO1NbW17/Q38qRytCE2+Kgx6mAjriB8fqrz8Su2tq8suLVq8Gn9O66ztGO+Nbb7rzdxOyQ0tSFyfeq476InqWM692t3+FLbKPXo4iauYPp+qbX6qnT8rm75NaM7qbtyrnp+IP93N3TvtzH3JPzw4XS7aHivYe1noH2xqnF56nhzLyy7Tg+h8H7q8jMrtrJubr+1o/kqM3ytuD8gPfN1PO70/jKksbvhtLAquO+i4+UgcHmqebfptzJvLLt0bTpS5TO04f8xqLDuYCOuIHkzqrk46jc+bax0tSG9qbrxbrr8Yn53tHvv9P75JHN/4bs9qPkjYm2u4Hdx6bi6qT927q81N2I6KTxw7nP4ID81dbXuNHq+pP03YvnzKHnsoayrofB9US8482D4OLW1bTRwfyT9NmM/eem379lONP43pHS94rBxaDgq4imnILI/KjM6KXbyrqX1tWu4Knwx7zjw4L42dTjtdPc6pP31IrX9arjvoqcuIHE36bI7KXeyLuP4NqzzqTA/7j5xYHpztHvsD6Cyeaq5vyn8vu7iuTUvt2kz82w382FxdPX7oXR5faUztKE3+Kh5bSLirSD3cut3+FLg8vA1tG01uTnlc75i8HnoPuZipSPgt30p9/6p87muqfl3YjopMnLuf/CgM3O2smz0u7FktL3hcjtoOeBh5GVh8H1RFWFyPWs85WLirSD1N2r4e+u2sm4rcrUt8Sk2t667OeC/d/U5rnS69Gf++iLx8at/bmAjriM692ox8yk3vO7iOnWjO2lzPO45fCP48bby7fR/9+T8NmAweRPVdHvvtzz3JL11YXW56zduIawl4HvwajJ06jwzrio692I6Kn287fJ64/FxdfBh9Pj3pHr8oz96qDPvoeTuI3Cyqb1yanQwLqX0tek567Lz7zjzGxPu4rm1o7epOreuv/pgOTT1+a/29jNk/bfh/vcoeeyi4mJh8H1RLj85IDG/9fCot3my5Le3Iz96qzduIeer4D6/ajG+aXc4bmH7tSo56btyrfV4oL/1N3TvtP43pHS94bA0KLXjIqipILmyqvm3aTp4LCO49q06Kf/37rx7Y7UyNXpg93C2J7q2oz96qzCroavqIHdx6be3qLmx1XX/7Hc9daS3tyL0PGq476Kl42B/sqp29Wk59m7iuTWiuKuy8K4+O6O1MjUzr7d+eOezNWE9sWj8aqIp62D2/Oq5+Ok1sq5ovzUl+2p/f+848NsT7yy49WT767Lwrve4YPMxNTmv9H46ZLPxYXI7aDol4COq4fB+kS8482A983U87vX5MOUztKE3fmjw5qJuYuBzv6r8vOm/MG5u+TXtfilzci728qFxd04jLK4jenuquXZoubHtrL21JXopc/Euf/IgObW2uWD29jNkcbOhN3tosO5jbKShsHRquLDp+/Ou4rl1KjtpNPUutPQg8XU2+iv0cnVmPLAgMHrosCXibGUgeznq+H0p+LKuq7f1LjjqebZt87IgNbF0e+wPofB+6vQyaf+6raox9aK26TLyrrfxYTF+dDvlNfkzH1EuP/egNn31N273d/Zk/TZh/nmrMaRgI64g8XBq+HvpsH+tqTk2pLypsDUsN/ajsXT1fCX0ufhkuPPhN3trc6lipeNi/37q9LYpsrUu4jp2oHTpcnIvOPDbKzdkYiamoPt5qHj76XeyLmqwNS24Kbt4Lj5xY/H/NXHnNvYzZ/O04XZyaPlmYmtoIPb863f4Utspt++hrCXhsHRrN/Fp/7qurP11YHCp//fuPnFg9LR3dOt1+TMfa3f76Pm472yydaM76fv0bn/3oL4/9ffg9P75J7PzIDB5Kbfv2XRtOik0vO69suJ+dPb7ZHS7NCQ49aH/MagzJSAjrWHwfpEVYTd+aPDmomApoLd/qvE/anP9LCO49e7zqfv4bvez4/l8tXWjtPezZLe3ITH16z5q4aWsYfB9US73seAzc7V87nR7PGS6+aE2+Kt34GJroGBzv+p6+al3MOwjuPXt+um6Ou54OGD6M/X6Ijd8sGSx9KKw8Wj95GMsrZuS5DI7orn/6z7t4iosIPy4ajj3Kf6zLaJ8dWg+K7Lwrvex4TF+dDvlN3hzJP21YbI/aPWv4qgooHU1qjx+6bz3Lqux9es0KnU77j5xY7O+df+gdvYzZLHxIbI/aD6j4yytm5LmPLVjP3squO4ZQ=="].join("");
+_S[2]=["gfjPp97op/7aVTiIrZGCwter8vOl3c+6lsbakuWk7NC728GP7sfd077RwfySzdCL5+ejzKaLiY+A+dqowvKp5sS6isTVruCkwOu73t2D2NXV9bbR7uiRx9SAweRPuK7w1KjMqd3ksN/Ngdrs19iv0fbNk/byhdz3o8ibioKFgsLEqNbdpMLst7P12rX+rsvCufX9gN3w18qL0N3entf1hN7Do9ySip+kgdrpq9HYpN/uuo323YjoqNfIu93+g9n31Pao0NzLn8/wi+vapt+wZTjS7cGT9fqH+uyjxqiIqLCHwfup/9en/cy8suLdiOhzT39vhsTuosuti4urjcD5quHlpN/uuo323YjopPrauunogcLA1Mqf1+TDfavIzKPm472yydex0qTY6Lr72on509bWrdLW05P134r72qD6j4qLn4H+7qnF56Lmx1U4iKeWg+roqMrXp//fuoLe17vOpcnIu9nHgv3f1tK/3Nv2n/nwhNvirMK6hp+2RKP32r3j1Uajx52HsrWDyc2p19mu2sm6nOzVruCkyM22wtmC/MDV35PR8u+T9tKKwOiq46iJsYeBx/qryf6l3sW4kPjXpdek7sK52u6Fxd3U56PT2/qez9GFyO2g54GAjriCzf6p2sSm+eC5sc/XmfSm7cq2wN6O6MPd077T4e+T9NmH+eai/aWImZuA+f2r0dii5se7ifnXovmlzci62v+Dyvzd077R/MeT9NmGzsWj75GAjriM692n3cCk9/a2s/zXpuip98+73/WBwPHV9bbd5sWR1vCH+euh57KJmpeL/fuq5+6o58u9ssnQtMKmycC68vKJ+dPW1q3S3/6f+OyAweRPVdrvs9Ps+5DG5YbR96PXo4qypY3f16blz6TYybCO49aK26f55rbiz4DZ99v5st3/457Y1IDB5E+3suPXkMOo4c629N2C/dXV9bbd5uKSxuSM/eqh5KSIqLCM+9yr4tKl39q2qMfWje+n4u267fqFxd04ioijgcTQq+/SpOnvurvG1ozvp//fuuPQg8D21tWI29jNnszbhd3vo8awhqKsjPTHq9T2pvzBt7Pd26vXovfMVWmn7tS5ocnapfOn1sK6ztGJ+dPX7oXR5faQ0NuH++Ciw46Jq7aN0e9uvePVhMXLEoq/tY366arn7qTu9bCO49qD+ajs7Lb03YP/yNX1ttL9w57YzIrD4qzKhYqjlofB9US35PKA0+MAVwMEi/37quT1ps3cuq7H16TDp93htuHij8fV3dO+3MrLksnlh/vgrN2Rir2EgfjEqMLcqP3+t7fJ3Yj/p/7Fue/Gg9n31te43fnjkfXOh//grOSsiryPi/37qNjqqc/3uq7H1ajvpNf/uvLLg9X40e+w0uzQktL3hcLVquO+ir25guzUqO3xpd3FtojT17vLpM73sN/NjuPe1te/0er6kdvrhv/qoN+7ioifg9vzq+XIpMvdupfS1o7iovfMVWmny+a5iPnXtv2o4cW67OKB39vU9rDR5NiY8tOH+vCg0omKt7yM692m9tKl3MO8su04PofB+6jG4an3zLCO49aP7qfu1Lrs7oL++tv4rtHe1pP02YDB5Kbfv2XRtOik4OGw396DyvDU953W5OeVzvmAwetPvLLj1o/upNPnuvvaifnT1Oi73M3zk/bShd3lo8O7i4iOgP/xquXloubHvLLiOD6A+uGr7+yp5/e6ptfWjuKk+Ou8482B3OLXy67b2M2f6fyK2MKm37+KjLiL/fun3cCk3/a5r9DXhNWk+9i73t2DwNbb1KzS0smS6u6AweRPtqn51bDSp//fuf/Ij/7B1eOE3NXqmPLTh/zgp9+UjbKSVnlGfrn77oHr/tX/tNHVwZDU24vA0aDMk4COuID64ab1yafU17mu5t2I6Kj17brT8IDC1trGgNDczJHS3IXd76HltIqik4v96ERVhdfao8edibqlgsv9q+X0qPvnuabZ1L/apNLzsN/Ng8PS1cSr0fjplM7ThOHSo8S7jLK5jdf3q9burtrJuYj517b9qcDRbVtwVqzeoYq6kYfB9US249iB7fHU7LfS18CT9vmH+eui4qeHlL+L/fun3/mk3v22sdLUrMuo9t266+SD+9Pd077Q39eR0tyFxMSj2pCKjLSC2+Cr6NSp0/W6vNTdiP+m8/i3482C/tXU9qjQ39eT9vmF8/Sjw7uKsbuB+MSr59uo5Oa5mszdiOik+MO649OB2dTW1bTT+MqS+fmF19+q476KtLmB2umn/86u2sm6p+DRtOZLfa3f76TL7Lqf/92I6KnRz7rzwo/+wdfBh9HA3ZLZ0Yz9+abfv2XRtOik2fu94+eExfnXwYfRwN2Y8sCAwetPvLLj16PLrsvCuu36gvvg1+eb0d7WmPLThs7ro/KRhpKyjPbYrd/houbIVTiHmJ6D/MCh4+9zXnRv1tGN3ebAntjUhezDoeOijLK2bkuVzvmBwcCh5KSJnbuC7danxMGo8M65q+3diOhhns3ih/nro8Oxioy0gfbRp93ppvzBuaTW16T1qcL+sN/Nj8XG1/yY3Mfgnu7Zi/bJoeW0gI6rbqXPw7biz4DNztvtttL87pL+0IXsw63orYuIsoD5/avR2KLmx1U4gI6+bkuT8NmGydah4Y2Kup2B++Ch4++l3sW2q8zVttyo7NC848CP0sPU8oPT4e+Uzt6Lw++s+reGkpmD2/On+fqk9/a5oN3bqcap98K73ceFxd04hqmig8XBpvXJp/rFt43+1a3Ypc3IutTkjvbY3dO+0NnHnszbhdnJrdyPiK61gcjwqcPipPbisI7j17vpp9rtu9regv3S18uY3cDSlM7daafw+bmqwNS89af88bvZx4/84tvMndH42ZLc04Xr3qP1noe+gov97avx6qTI37io69uX2anB/bzjwIHZ3tvjkNP+xZD724bR7qbfsGU40drEk/XJhcrZoeW0ia+FjOTIpurTqOfLu4zp1a7gp+7MuuPYifnT1Oej0vPokv7uhOr/oMOaiaaCjcv3q9DTpO/IvLLtOD6Hwfuo1/Kl2MO7iffXpMOuy8+848xsT7m6/tqc/KTJ2bDfzVR9bgKKt4KB7tGrw8uo5ty5nNrUreao4d2w382D/efX14rT5vuRxs6Gwfeg54SLjLKB78Kr+/+i5se4u9bXvMGn7+G569BGquO+i4migt3+qMbhpObcua7s15D+pM/4u93+gdDp3dO+3MrSkcbOhdbPoee4hrSmgP/xqcXnp//HurL216TnovfMVYXJ96HmrYeUjoH/4Kff+qfI8Lmr7dui96bP87n77o//5NXqm9Hs8ZP1yYz96qPDu4aJqoD5+qv63qfiyrmy8tG05kuRx9+H+sOj16OJsYeNwe6o88Kn7tS3meTXmsauy8K73ceD5e7VwqbQ39eQ1NuFwM+j3LeMsrZuS5LB9YXZyaL+noqLl43D86jt8af3/bq6392I6KXM2Lj5xYDM1NfYgNPS0pLwwYXW56HjioayhoD/8aHj76Tf+7ms9dWVyKTO7bzjzYPQ9df4oNfkzJP234vA1KrjvoeiiYHd36jW+6b94buK5dG05kt9rd/vc150b93Ts9Ls0JL+7of74KPXo42ykobB0a3f7kuFxdPU953R88+Y8sCKw8Wh57mJnpWM7+Sq4sOi5se8suI4PoHZ7KzfxaPm47mS1tSoyKfF3Lr/6Y7E4tTno9P+xZ/n7obZ/arjs2XUvPWk79G38taD3evd077S7sue1emKzcSg07eJpoKB2umr0dii5sdtCl4C0e3GkcD6isDorf25ip+kgP/Iq+HjqPDFupb52oHUrsvCutnWg9b+1/Oa0drNntP9htfsoeW0h7OGh8H7q/v5qcrYubHP25XDovfDsN/NjsXT1Oej0evrn83ihvHprd6Aiqq0gdPips70qdHaurXV17rfovfMVWmu2s9VOIqIo4Hl4ajD6qTa8Lan2NSQ4a7LwrfU3oHl69T0u93m4pLy6ob2yKHnv4qWrofB9US6/tGC/dTX4YnT/sWR192Gwf+q476Kg7WMw9ao2/yk7vW7iu/brcenwfK5586J+dPW0rTS7NCf6OWG//Gs3baKvZuA+tKt3+FLg/vB1tG00ezxlM7ThOHSo8S7jLK5gPrSq+HvpNb0uKvT1bvarsvUu9vMgdr62+6h0+b7k/XfivvaquO+irSYgeXeqcXnpMnXurTY14Tpp//fu93Hju/119Gs0NzMkdbwhtTprP6+T9C08KP32n+Gzuut376JqpuDx8apxeen+/S3l9DUqOep2d2569CC/dLa56DS+MyUzt1pS1R9bgKKr6SA+fyr4e+u2sm6jPHalu+k2t63wOCAzuDX6IjR4eiR5vyF3Net+o2MsrZupc/Ou9j8gN3w1Oej0+LekczWh/nrrN68iKiwjdrdpvnopMLiuJTgEtbk1ZXOy0Om+eC5sc/XmfSm7cq5/8GAwcTd077c396f9cCE2+Ki7J6IqJqM4tanwsGk6sC3o/jbr86mxNuw382B5+XXwJTT2s+S3+yAweSg0JSLirSBwfyr1uSn/uq6guDXg8Oi98+418SOzO3V9bbT/9OS48+M/eqt376JuqWB/+mow8mpwM62s+HRtOZLfa3f76XYw7CO49u0/aT3xbjW54L4/9HvsNfkzJP1yYXL7KzEmIeUv4Hl0Kn57Kjn27iHydS89aL3zFWAweqj84qAjquBztiox8yj5uO9ssnRtOlLlM7Thsj9o9a/iYCmjO/kquLDpd3dtr7N3YjopMf/uPb3gvjD2syu0eDelM7dgMHrT1XU56PS6uSez9GM/eqgx7KKoKGHwfun3/qnxvy5rsPUrMuk8ue6+N+C/9TX/5XX5MyY8tOH/OCs3baJqpuCy/2r8eCn8vu6ut/asvmlz8Sw39qBwenX0b7S7NCQ0tSL0PGh5KSJu7+A+f2pxeeo5Oa4qf3diOik4sG848NsT7yy4wAMVXGY8tOKw8Wjx52LibSN+8urzsGu2tq8suI41+TNJycxDK7aybeF8NuvzqnRxbrH5oHj0NfYnNDczJLqxYDB5Kbfv2XRtOik+OG5++6C+P/W17/S5NSSyOiG1uiq462IvYqB3d+s38Wj5uO6vcDUrMulzcK5/8mD1P3R77DX5Mx9rd/vpP7esI7j1ajvpP/+utPwgMbs1/+x1+TDlM7Sh/rwrd6Bi4iygPn8pt3KoubHVTiJuqWCyvGnyeioxeq4gd/VruCk+8u3wNyD1/PW1bTQ3MGSwfyM/eqixJ2Ho6ONw9Sr7+ym/de8su040NzLntP9hszWrc6liouKjeDxq8PwpPrWuKjr14PDpPLFuunagdXc3dO+0ejEn+3CisPio9OIir2bgsXsoePvqdHatqnF2pLvpNPpuMXOg+vT1+qa0NzMk/bfhenFosW2hpCcguHLrd/hS2ym376LirmD3tKn3vCpxeS2r83diOio4vm72MGP/+PUx5HRydGS3/2M/fmm379lONDf15H8zYXd76L0uYq/h4Ha6ajY6q7aybq9xdSsy6XKwLbD7In509bTitHj+5HF2IXN4a3jp4eOoYLQz6fe7ab917avzdG05kt9rd/vpd7Fur3M1ozkpPfFuPnFg/L41+q50e7aksjvivr4pt+wjLK5gPrhqO3qqN3dt7vA1o3hrsvCuuzJgMv62v6l3M7rlM7daaLmybq32debwq7Lwrr/6YHRwNfmv9bk55XO+YXJ96PDu4qyv4HkxKva8aLmx7qX1tSo5KTh0rnO4IPV3Nvvq9HkypTO3YDB609V1Oej0fbtn9/IiuLJouyCiKiwgdnDoePvqMbWuavt17X4pc3Iu9vKgvvZ0e+wPm6k+dG73ceC/snU87vRwfKSy82G1Oyn35SNspJup//fu9regN3w1cOe0NzBkeL+i8DboeSkib2kjPTAptjJpNH0uKjr1o7vovfMVWmk3/a6itfWj/Klyci62daO5v7d077Q3MyR1vCG3c6iw7mKkoWB0P2o1/Wn/uq6i8TXi/2uy8K60/CA3fDa2K3T+N6R0veG5c2g9pSHmrqM6uGp2Pyo5864qOvWju+n9Muw382DxOnV54zd8sqS9+GGzsOi0ZuInqWHwfWr0tOp1+S3kc7VruClzNi728GB3uvU953d5uKR5vxDo+bRvbL7EtPK4JDe2Ybw5qLFtouIjoHZ7KHj76Tn37uI5Nqe6abr0bDfzYL42dXXj9Hc95/fyIv986zztIiosIPt5qvx2qLmx1U4ir2bjdzXoePvpOv+ur3n27X9qPbuvOPDbE+7ifnbtu6p3eS24cuA18rb+bnQ3seSwtqL4vuq476JvLSM9MCmzOiky9W8su04PofB+6v62qfJyrmeztS996jhxbj404Poz9X1ttL9w5LOxoz96q35s4mqm4Pd/KvX06nF5LavzdSo7ajWyLn73oDdwNfSkNPvwZDU24HBwKfflIqChYLd9Kf0+6nuzbqM+NaM6aTJ2bvZx4XF3drFmN3m4pHW8Ib43qzeuYmqq4fB9a3f7ktso9ejio25gPn6quLsp+jntpLC27XqpPn1uP/KhcXdOIippoHs56b8wqfo17ej+NeN2qjWyLrTzoP10NX1ttfkwJLSzIX62KPkjIiosIH20Kva6KTs3rii7N2I/6n3wrfE047V4trMk9vYzZHS1org4KDikIi5tIHMzKrn7qXexbmazNG05kt9qMfMp/7auarw1a7gpMrsuOjBhcXdOF0KBVSm68W3xcqPx/zbzrTS/N6R1sCE2+KjxrCKsq2L/fuo7eqo3d27iOnWjOSm6eK848NsT7yy49eS5qfp0rrG+IDM4dfngtHd+Z7P1IXZ+aLFtoebhYbB0azfxaLmyLuJ+de77Kjhxbrs4oL/2d3Tvt3k2JHi/obZ0q34oIqPuoD78arn46Xezryy7dG06KXPzrrN24DZ3NvLh9PR55HGzobR5arjvoeYnoLZ2Kb54qLmy7m45deN3Kj2xbrrx4Hw+dXnitPs+ZTO0IHBwKfflIiuq4LZ2Kvd2KTL7Lqf/9G05qL3w1VppuLzuozj1o/ypuPmuPjTg+jP2syT3f3FkNTbhvHpoNC7ip+ki/37qNXpqOTmtpPp1Kz7p+/Rue/Qgv/Z2tqF0NrHmPLThsfrrN6sirqEgsnmp8LBpO/IvLLtOD6Hwfuq4eWu2sm2svbXtO+mwui73uGFxd3R778+h8H7p9/6o+bjvbLJ0bTpS5TO04b43qzeuYmqq4fB9a3f7kuFxdPX4J3S/O6Y8tOKwf+h57+JqpuB8Nuoyd+l2+W4qOvXo+qj9+i94+eFxdI4ZdaP8qXPw7r4347s7t3TvtHizJHE1YrDxaDvvYq9vYH/96vW7qjmxLuI6daM5KjM0Lzjw2yj16OLi6uNwdSm3tGo59a3nvLdiOin/cS24eKA3cDU963S8P+ezu2G2dKt/JOMsrZuS5L5+IbE7aDVqYiosILvy6va66bEy7ak5N2I6Kbz+LrdzYDd8NfpgtLS/ZDU24DB56Pko4mJpYPb86f5+qnrzLapxdWH8aL3zLbh4oHRw9f+gdH46Z/G04bx8KDTpIakv4v9+6rn46Tp5rqC3tSG9qXNyLzjw2xPvLLj1LTqqM3yucviifnA0e+/BlxwR6nLy6fvzrm50NaO4qXPzrbCx4PZzNX1ttLw/57O7YbZ0q38k4yytm6i98K6xvyD1dzd07PSy9WRzeyGwumh55+IjLqB0MSr+/ml3MOwju7RtOlLlM7ThtbJpt+wjLK5gPrhp+T9qN3btpLC0bTmovfCt+PNgv3L1tey0evik/bfhsHtquO+i4q5gt30q+PnpNjSurrf2q3xqPTzufvuhcXd0e+/Pm6k4OGw382B5+XXwJTS/O6S6+KF3Net+o2MsrZupPLnuuPKgv/l19+D3eTYkeb8h/nmrP60ibyRgPn3p/7lpPr1uqLs3Yjopuz6uuvxgd7N18Ki3MfgkdLfhv/qoeeyhpOygdH0q/HvpvzBuavt17T9rsvCuevQg8XO1fO50fTQkOflhOjcosW2iIaxjMjFqcTxpMvVsI7j17vspOfCufrDgM/z28+f0/jKk/TZhvHro8mLi4q0g93Lrd/hS2yj16OInqWA+/Gt3+FLVH1uAouLq4z26KbO9Kna0LeO+tWY9aXNyLzjw2xPurTi1onqqNfjuP/Kgv/Z1fO529jNn8jCh/nsrN2RiKmmjcPzqO3xp+3DtqTk1a7gqOzkt8XKg+H41cm91+TDfajW8Kjwzrq+6tqX+a7LwrfA4I/Y/dT3ndHh6J7v2UOj5tG9svsS0/38kNfihNvipt+ziq6ngvrIqcXnrtrJtojU1YfIpu3gu9vLj8fb1N2M3PXWn9jbi9fioeeyioOQg/P+rd/hS2ym376Ih5KA/Net3+Gi5si5uv7Uv9upwvm65veC/fLW17LdxceY8tOKwPig14KLiaKN3NWr1u6u2sm4nv7apfOp3eS848Nspt++iqWbi/3ord/uS4XF09bSkt3kwJP02Yb43qzeuYmqq4P00ajX8q7aybawzNu0/aT3xb3j54TF+dffg9PK1pHW8Iba+KL5nIqpvYv99q3f7ktsoeSkiK6/jNDgqNfyp+/Ou4rl27bHqNbItvjrjuPU18uV08LOmPLThcXFoeW0i4q/i/3sqdvVpNjJubzK27XqpPn1sN/NjvnK1/2e0NzBksH8gMHkT1XR777RwfyS3tyAweSm37+LiaKM692t3+FLhcXT19+/0fTmmPLThN7Do9ySip+kgs/fpsnFpvzBsI7j1I7ypc/Duf/Cj8nw3dOz1+TMfUS569CC/MDX/Z7Q3seT9t+GzsWt2JiKhYWNw9Sn/uWi5se3kc7bqcam7cq2+OuB9srW1q3S/O6e6MaLzO+g0JGKo4dEo/favePVRqDNvoq7r4LI+m4PCi8JZbio69aM6aXPzrnL4on509bStNH0zZHm/IT/6KDOgYyytm5LlM7TisPFoee5iZ6Vgsnmqub8qdTyf2IGXFuHwfWt3+6n7tS5uOXXuOGp1NO419iAytbU56LQ3MGS0seM/eqh562GsoaC1van3emm/MG6rOzXqNqn1viw382BwenX0b7R2t+f7NSG7Pat/JOJuYuBxs2n3cCm9fO5mNfUnsip+/iw382A1u/b+bnc98qS48+G1/uh57KKvZeHwfVEvOPNg9Lw3dO+0NzKkeL+h/nmreqFiqK3h8H1rd/uc150b9TluNPN+5DVzYbs9qLJuIqXiYv9+6rm/KXe2ruI6du01qT59bzjw2xPu4n516/6pP/+tvb2gOHa1te429jNkvDBhuXBrf6RireTjOP8qM7bpOH/uLf21a/2rsvCuen8g8Ll1tey0sT4ksHjht3OoMeGhrC+i/37q9nuqN3bu4rl1bXPovfMVYTE/6zDlYqunIz22KnY66b8wbq35tqXxabO0LvZx4L939fzutvYzZLI0oXExKPakImnl43X/K3f4Utso9ejiK6/jNDgquT1p+z4uLf21a7gp9/tus7RifnT19CP0+D3k/Lnhsbco9a5jLK2bkuUztOFy9ui2quIrquD2/On3cCo3Pm5rubagsek4MCw396Azc7W1q3S5/KVzvmBwcCm379lONDf15HE1YTE/63jp4eOoYLN3afJ6K7aybqz29u16qjX47j/yoDNztHvsD5uovfCvePnhMX518qP0fHnmPLTitftotGbiJ6lg9vzq8rFrtrEvLLi1Lz1ps/guvjfgMzU3dO+0eLMktjCh/vgoNCRiZiMguvbptPVoubHVdHvvtHz7pjy04XL26Laq4uKuYHA0qvl1K7aybqC3tSsy6fv4bnr0YP869X1ttDZ4Zjy04f4+aHnv4q1soPjx63f4aLmyFXR777R68mT8NmH++Cq47OLibSN+8un3N6n/uq8suHUvPWlz8O67O6C/vrR773W5OeVzvmAwetPVdbUpNLW05HS1oba+KDHhoCOuIHO3ajHzKT21buI6de7x6by17zjw2xPu4zQ17zNpM3ZuurMgd/b1ei60u7Lksv2h/vcosW2io+FgeznqNTqqPPyvLLtONLs0JHE7of86aP1iomYmIzNwaHj76Xd07qW0dql86by17DfzYPA9tfvudDe+5L+7orB/6P3kYuKkoLP5avC86n30ryy7Tg+jcHuqPfApvzBuavt17Hto/fovePngvzA1te/3ejulM7daUuJ+dXd07jb2Ms="].join("");
+_S[3]=["gf/7pvf7S2yt86+HnqmB0fOq4u6n9OC4m9Xbte6m+ee249iDxdTb7rjS7POY8t5pqcDEuarA1ajvpP/+tuPYgerY2se40uXukNTbi+jXquO+hrCXgfHGqNjqqc/3u4nM2pXMrsvUu97hgd/b1Pq30N7Kkeb+hv3poOiAiISngcTfp9zLqObftrPh3Yn6S32n3/qnzua4qOvandWuy8K24eKD9e7awaHS7NCQ1+OL4M6h5amHmoWCxeim9+Ok9uK8su04Pm6k8vi6zOeD2ffX85rRy+qUztWExP+i3pmMsr+D8syr1/Sl3eC6u+LdiOikx/+5/8iC/d/a7ZPS5/KfyfWG9teg1KeJu7+BwO2o/u+l3s+2s+XUvNam7cq6x+OAxuzR77A+gPn6p97tpP3luLDV16Tgpt/guu3eg97/3dO+0u3Bk/X6i+nuosqZirqEgt33q+HvpOnvt7HS1KfVpsrgvOPDbE+5gP3Ut9ek//64+cWA3fDd077R7dqS6+KG3c6m37iIkoCC2v6t3+hiVnK4qOvUreak99ew382A0NrW1bnR7dqS6+KF3e+h57KKgruC78Kox8ypyt66ut/RtOik9tS5ws2PxNXV9bbc2/af+fCK3O6s8rCMsrmL/fur0Mmk6eq5sfPbtsek98W2/smP6N3W15TQ3MyS0veG18ig2rGKuLOC5vyo3/6l3867isLRtOan4fK5++6Azc7U7IHc9daY8sWL5+eh57+HlLWA+Mmm2+Wk59+6suTXhOuo9sS56/OJ+dPa6IHR1NCf4MyL7+at37eLi6uN6uOn9vSk7vWwjuPUreap5se6xviDxc7X9KnQ3vuS0veE1NCjxqiIqLCC6fWm6cCk9+ewjvA4PofB+6jD46Ta8rqg+dehxaTP5bzjzI/FxtvuuNLs85HS84v7zarjvoq3goHu0arm/Kf+6rm+1deM3KnRxbj5xYDk09vuuN3F35LQ1EOj5tG9svsS0u3SksnlhO3AoM+6h5S1gvD1qcXnpu/JsI7j1a/FpPjht+D8gMHX2t2O3NvQkMfTitzErfmziYO2gsX/q/rertreuYD91KjtqPbAu9j8juHY2/Su0/7Fn+jQhsjhquO+i4urgvPlqMPqqOfLupb126jkqdHPuubJgv/Z2siR0/7Fn/3Yi+nsquO+ibW9jOjFqfH0p/7qupzW1Kz3pc/EuerKj8f81cec1+TDmPLXhNX8rdiBi4q5g938qf/Xp/3MuKjr1KHhpc3Fu9rejsbi1eGb29jNkNLAhNvipt+wgI69bkuR0t+L/vej16OKrpyCwsSh4++k4/O6ncnas86kwP+34PyO8O/X54Ld5Nif7f6H+Pmh57+KnI2C2eSt3+FLg/vB1Oah3fLKntXki8TAoPCZhomqgPr3p+XfrtrJurrf1bvapNjouPfegPHk2syT3PT8nuPbht3WrMKQioK5jMbdq+jSpvzBupbe1KHzpOXCutzCj+jL3dOp0eLMksbvh/nmo/KXiZ+Rge7cquXlpNjNupb12p3Vp+LLu9nKifnT1tat0cvqkuDTh/vgo8OeiJ2zgdP7q+HvpOT2vbLJ0LTCqPXtt8XAgv3S2smz29jNksjShtnxrfaUipaugcDtp+T9pd3FtojT16XGrsvRVWmn8Pm5qsDdiOik/sO2+uKD6M/V9bbS+9GSztSF2Pyh57iAjriCyear79Kn7fq3h9jVmeKp39a5/+2Fxd3U+JDT4PeezvwTLQc8M1scRt3n/JLPxYf74Krjvoawl4zn9qrn7qnAxLebydqdwqbrxX+BwfKn36ZP2pzJqd/GuNPgg9Px1fW20sXNns/VjP35rd++iKacgPvxq9rKp//fuavt26L3rsvCuevQg/Xu2sef3MzJkuviisDso9eAh5S7gcjwq83vpOvkuLvj3Yj/pP7nu9vKgd/b1ce50djOns33h/rbquO+iruzgdrXqd3Zp+7UuK7w16jMpc/DusfrgMLd2sef3MzJn+rYitr6osW2iJq/gf34oePvp+/Fu4nK1o37p/zSt8vWgv/ZcybXjc+kyNe73O+A6PzVx7nR2M6Q7OOAweRPVdTzstHazZHN7Iv2+aD7lYqcgozr3anF56f+6rCO9TjcwsCR1vCH+eugya6Jn5WNwe6r3+io58+5ut3diOio9e2569CPx9vU953czuufz+2Fy9ej8rtP0LTwo/faf4TUxKL0rYayrYLg+6fe6aXf2rq9xdSsy6jww7js/4DQ2tbVudP+xZ7N94f626rjvoe1noH2xqjt8af6zLay9tSi3ajq7Lj5xYHzzNvGpdvYzZ7P1YXJ1K35vYq7s4HT+6vm0KnH5LmyyNaM7q7Lwrrs7o7G4tvtttHT7571wYXF6aPfr4yytm6p0c+5++6D08PUwpPd5NiSztSKwOyj14CIqLCM6Mah4++pzc63nPzUvPWp3eS34vOO6cLaw6/b2MCezsaKwOyj14CLi6uC3f6r7+6n7vW5ms7XiOuuy8K67O6C/vraxpTczeeRws6Fydaiw7mAjriCyeep3dmmxvG5qebVruCi98K5/8GD+ejX/aTR8eCS9vSAweuq47OAjryL/eih4+pLbKHmrYiXqYHR86ri7qnIxbey6tuU4qTIzbDfzY/ux9rnutvYwH1EtvPZjsTtOFwcBlRzQUQ="].join("");
+
+// ─── STORAGE (Cookie-based) ──────────────────────────────
+const SKEY = "cafe-dawn-progress";
+function getLegacyCookie(name) {
+  const pattern = new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '=([^;]*)');
+  const v = document.cookie.match(pattern);
+  return v ? decodeURIComponent(v[1]) : null;
+}
+async function loadSave() {
+  try {
+    const raw = localStorage.getItem(SKEY);
+    if (raw) return JSON.parse(raw);
+    const legacy = getLegacyCookie(SKEY);
+    if (!legacy) return null;
+    localStorage.setItem(SKEY, legacy);
+    return JSON.parse(legacy);
+  } catch { return null; }
+}
+async function writeSave(data) {
+  try { localStorage.setItem(SKEY, JSON.stringify(data)); } catch (e) { console.error("save err", e); }
+}
+const DEFAULT_SAVE = { unlocked: [false, false, false, false] };
+
+// ─── DATA ────────────────────────────────────────────────
+const TC = { 苦:"#5C3D2E", 甜:"#D4874E", 酸:"#C4A35A", 滑:"#B8A893", 香:"#8B6F47", 花:"#C4889A", 濃:"#7A6050", 熱:"#B85C38", 暖:"#D4A574", 冷:"#7AA8B8", 酒:"#8B4050" };
+const TT = { 滑:"#5C3D2E" };
+const DRINKS = [
+  { id:"coffee", name:"咖啡", icon:"☕", tags:["苦","香"] },
+  { id:"cocoa", name:"可可", icon:"🍫", tags:["甜","甜"] },
+  { id:"juice", name:"果汁", icon:"🍊", tags:["酸","甜"] },
+];
+const TEMPS = [
+  { id:"hot", name:"加熱", icon:"🔥", tags:["熱"], amp:"香", aD:"香增幅" },
+  { id:"room", name:"常溫", icon:"🌡️", tags:["暖"], amp:"花", aD:"花增幅" },
+  { id:"ice", name:"冰塊", icon:"🧊", tags:["冷"], amp:"酸", aD:"酸增幅" },
+];
+const INGS = [
+  { id:"milk",name:"牛奶",icon:"🥛",tags:["滑","甜"],neg:[] },
+  { id:"cream",name:"鮮奶油",icon:"🍦",tags:["滑","濃"],neg:[] },
+  { id:"sugar",name:"砂糖",icon:"🧂",tags:["甜"],neg:[] },
+  { id:"honey",name:"蜂蜜",icon:"🐝",tags:["甜","花"],neg:[] },
+  { id:"caramel",name:"焦糖漿",icon:"🍯",tags:["香","濃"],neg:[] },
+  { id:"choco",name:"巧克力",icon:"🤎",tags:["苦","甜"],neg:[] },
+  { id:"cinnamon",name:"肉桂",icon:"🌿",tags:["香","暖"],neg:[] },
+  { id:"vanilla",name:"香草精",icon:"🌸",tags:["香","花"],neg:[] },
+  { id:"lemon",name:"檸檬",icon:"🍋",tags:["酸","酸"],neg:[] },
+  { id:"mint",name:"薄荷",icon:"🍃",tags:["冷"],neg:["苦"] },
+  { id:"sparkling",name:"汽泡水",icon:"🫧",tags:["酸"],neg:["甜"] },
+  { id:"matcha",name:"抹茶粉",icon:"🍵",tags:["苦","濃"],neg:[] },
+  { id:"ginger",name:"生薑",icon:"🫚",tags:["暖"],neg:["冷"] },
+  { id:"blacktea",name:"紅茶葉",icon:"🫖",tags:["花","香"],neg:[] },
+  { id:"soymilk",name:"豆乳",icon:"🫗",tags:["滑","暖"],neg:[] },
+  { id:"condensed",name:"煉乳",icon:"🥫",tags:["甜","甜","濃"],neg:[] },
+  { id:"plumwine",name:"梅酒",icon:"🍶",tags:["酒","酸","甜"],neg:[] },
+  { id:"whisky",name:"威士忌",icon:"🥃",tags:["酒","苦","濃"],neg:[] },
+  { id:"liqueur",name:"利口酒",icon:"🍸",tags:["酒","甜","花"],neg:[] },
+  { id:"rose",name:"玫瑰糖漿",icon:"🌹",tags:["花","甜","香"],neg:[] },
+];
+
+function ct(a, v) { return a.filter(x => x === v).length; }
+
+const CL = [
+  { name:"老婆婆與黑貓",icon:"👵",type:"living",likes:["苦","暖"],dislikes:["酸"],sp:{d:"[苦]×2→+2",f:t=>ct(t,"苦")>=2?2:0},line:"老位子，黑咖啡就好。" },
+  { name:"年輕男大學生",icon:"🧑‍🎓",type:"living",likes:["冷","甜"],dislikes:["苦"],sp:{d:"[冷][甜]×2→+2",f:t=>ct(t,"冷")>=1&&ct(t,"甜")>=2?2:0},line:"有冰的嗎？甜一點！" },
+  { name:"疲憊的上班族",icon:"👔",type:"living",likes:["苦","濃"],dislikes:["花"],sp:{d:"[苦][濃][熱]→+3",f:t=>ct(t,"苦")>=1&&ct(t,"濃")>=1&&ct(t,"熱")>=1?3:0},line:"⋯來杯最濃的。" },
+  { name:"散步中的情侶",icon:"👫",type:"living",likes:["甜","花"],dislikes:["苦"],sp:{d:"[花]×2→+2",f:t=>ct(t,"花")>=2?2:0},line:"來兩杯一樣的吧～" },
+  { name:"深夜的讀書人",icon:"📚",type:"living",likes:["香","暖"],dislikes:["甜"],sp:{d:"[香]×2→+2",f:t=>ct(t,"香")>=2?2:0},line:"安靜地喝就好。" },
+  { name:"路過的旅人",icon:"🧳",type:"living",likes:["暖","滑"],dislikes:["酸"],sp:{d:"[暖][滑][甜]→+3",f:t=>ct(t,"暖")>=1&&ct(t,"滑")>=1&&ct(t,"甜")>=1?3:0},line:"隨便來一杯，暖暖身子。" },
+];
+const CS = [
+  { name:"寄信的女生",icon:"💌",type:"soul",likes:["甜","暖"],dislikes:["苦"],sp:{d:"含[花]→+2",f:t=>ct(t,"花")>=1?2:0},line:"⋯給我一杯溫暖的就好。" },
+  { name:"攝影老伯伯",icon:"📷",type:"soul",likes:["苦","香"],dislikes:["甜"],sp:{d:"[苦][濃]→+2",f:t=>ct(t,"苦")>=1&&ct(t,"濃")>=1?2:0},line:"來杯以前常喝的那種。" },
+  { name:"桌遊設計師",icon:"🎲",type:"soul",likes:["香","甜"],dislikes:[],sp:{d:"4種不同→+3",f:t=>new Set(t).size>=4?3:0},line:"驚喜我吧！" },
+  { name:"安靜的女生",icon:"🌙",type:"soul",likes:["甜","花","香"],dislikes:[],sp:{d:"僅喜愛元素→+3",f:(t,c)=>t.length>0&&t.every(x=>c.likes.includes(x))?3:0},line:"⋯隨便什麼都好。" },
+  { name:"迷路的小女孩",icon:"🧸",type:"soul",likes:["甜","滑"],dislikes:["苦","酸"],sp:{d:"[甜]×2→+2",f:t=>ct(t,"甜")>=2?2:0},line:"⋯想喝甜甜的。" },
+  { name:"沉默的退伍軍人",icon:"🎖️",type:"soul",likes:["苦","濃"],dislikes:["甜","花"],sp:{d:"含[酒]→+3",f:t=>ct(t,"酒")>=1?3:0},line:"⋯⋯。" },
+  { name:"笑著的年輕人",icon:"😊",type:"soul",likes:["酸","冷"],dislikes:["暖"],sp:{d:"[酸][冷]→+2",f:t=>ct(t,"酸")>=1&&ct(t,"冷")>=1?2:0},line:"來杯爽快的吧！" },
+  { name:"抱著畫作的女子",icon:"🖼️",type:"soul",likes:["花","香"],dislikes:["濃"],sp:{d:"[花]×2[香]→+3",f:t=>ct(t,"花")>=2&&ct(t,"香")>=1?3:0},line:"有花香的飲品嗎？" },
+];
+const CX = [
+  { name:"2810",icon:"☕",type:"special",likes:["苦","香"],dislikes:["酒"],sp:{d:"無[甜]→+5；每[甜]→-2",f:t=>{const s=ct(t,"甜");return s===0?5:s*-2;}},line:"來出差看看，順便喝一杯。" },
+  { name:"時葉",icon:"🌱",type:"special",likes:["甜","暖"],dislikes:["酒"],sp:{d:"元素≤3→+4；[苦]≥2→-4",f:t=>{let b=0;if(t.length<=3)b+=4;if(ct(t,"苦")>=2)b-=4;return b;}},line:"（給自己泡一杯吧⋯）" },
+  { name:"真木",icon:"🐺",type:"special",likes:["苦","濃"],dislikes:[],sp:{d:"3種各2次→+6；僅1種→-3",f:t=>{const c={};t.forEach(x=>c[x]=(c[x]||0)+1);const v=Object.values(c);if(v.length===3&&v.every(x=>x===2))return 6;if(v.length<=1&&t.length>0)return-3;return 0;}},line:"辛苦了，泡杯咖啡給我。" },
+  { name:"知惠子",icon:"🧸",type:"special",likes:["花","香"],dislikes:["酒"],sp:{d:"5種不同→+6；≤2種→-3",f:t=>{const u=new Set(t).size;if(u>=5)return 6;if(u<=2&&t.length>0)return-3;return 0;}},line:"時葉～今天想喝你的特調！" },
+  { name:"石川",icon:"👩‍🏫",type:"special",likes:["苦","濃"],dislikes:[],sp:{d:"[酒][苦]→+6；[酒][花]→-4",f:t=>{const a=ct(t,"酒")>=1,b=ct(t,"苦")>=1,fl=ct(t,"花")>=1;if(a&&fl)return-4;if(a&&b)return 6;if(a)return 3;return 0;}},line:"下班了，來點放鬆的。" },
+  { name:"中村",icon:"🎨",type:"special",likes:["甜","香"],dislikes:["酸"],sp:{d:"咖啡+加熱→+3；≤4元素→+3；>6→-3",f:(t,c,m)=>{let b=0;if(m.drink==="coffee"&&m.temp==="hot")b+=3;if(t.length<=4)b+=3;if(t.length>6)b-=3;return b;}},line:"有沒有熱咖啡呢？" },
+  { name:"金毛獅",icon:"🦁",type:"special",likes:["甜"],dislikes:["酸"],sp:{d:"每[甜]+2 每[苦]-3；[甜]≥5爆牌！",f:t=>{const s=ct(t,"甜"),b=ct(t,"苦");if(s>=5)return"BUST";return s*2+b*-3;}},line:"讓本大爺嚐嚐你的手藝。" },
+  { name:"鐘聲",icon:"🦭",type:"special",likes:["冷","酸","花"],dislikes:[],sp:{d:"[熱]或[暖]→出局！其餘+1格\n[冷][酸][花]→+6",f:t=>{if(ct(t,"熱")>=1||ct(t,"暖")>=1)return"KO";if(ct(t,"冷")>=1&&ct(t,"酸")>=1&&ct(t,"花")>=1)return 6;return 0;}},line:"⋯⋯（拍拍肚子）" },
+];
+
+const STORY_OPPS = [
+  { id:"s_chieko",name:"知惠子",icon:"🧸",diff:15,desc:"俏皮的提燈者",winQ:"哈哈～我贏了！",loseQ:"哇⋯好厲害！",storyIdx:0 },
+  { id:"s_maki",name:"真木",icon:"🐺",diff:12,desc:"愛妻號的提燈者",winQ:"⋯經驗的差距。",loseQ:"⋯你真的成長了。",storyIdx:1 },
+  { id:"s_2810",name:"2810",icon:"☕",diff:12,desc:"如慈父一般的溫柔",winQ:"薑是老的辣。",loseQ:"⋯可以放心了。",storyIdx:2 },
+];
+const SEAL_OPP = { id:"s_seal",name:"鐘聲",icon:"🦭",diff:10,desc:"「我真的寫不完新一話啦！」",winQ:"（得意拍肚皮）",loseQ:"⋯⋯！（感激地拍拍你）",storyIdx:3 };
+
+const VS_OPPS = [
+  { id:"v_chieko",name:"知惠子",icon:"🧸",desc:"「心情可是影響飲品的表現哦！」",winQ:"哈哈～我贏了！",loseQ:"好厲害！" },
+  { id:"v_maki",name:"真木",icon:"🐺",desc:"「作為咖啡師，當然要知道客人的需要。」",winQ:"⋯經驗的差距。",loseQ:"⋯你成長了。" },
+  { id:"v_2810",name:"2810",icon:"☕",desc:"「時葉，你覺得我會調配什麼飲品呢？」",winQ:"薑是老的辣。",loseQ:"⋯可以放心了。" },
+  { id:"v_seal",name:"鐘聲",icon:"🦭",desc:"「我只是來寫故事的。」（拍肚皮）",winQ:"（得意拍肚皮）",loseQ:"⋯！（拍拍你）",locked:true },
+];
+const DIFFS = [
+  { id:"easy",name:"輕鬆",desc:"悠閒的夜晚",pool:15 },
+  { id:"normal",name:"普通",desc:"認真的對手",pool:8 },
+  { id:"hard",name:"困難",desc:"每一杯都是硬仗",pool:3 },
+  { id:"dawn",name:"破曉級",desc:"接近完美",pool:1 },
+];
+
+// ─── HELPERS ─────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2, 9);
+const shuf = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = 0 | Math.random() * (i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+function mkDeck() { let d = []; for (let i = 0; i < 3; i++) d = d.concat(INGS.map(c => ({ ...c, uid: uid() }))); return shuf(d); }
+function mkCust() { return shuf([...CL, ...CS, ...CX].map(c => ({ ...c, uid: uid() }))); }
+function resolve(dr, tp, ings) {
+  let tags = [...dr.tags, ...tp.tags], negs = [];
+  ings.forEach(i => { tags.push(...i.tags); negs.push(...i.neg); });
+  negs.forEach(n => { const i = tags.indexOf(n); if (i >= 0) tags.splice(i, 1); });
+  if (tp.amp && tags.includes(tp.amp)) tags.push(tp.amp);
+  return tags;
+}
+function calcScore(dr, tp, ings, cust) {
+  const tags = resolve(dr, tp, ings), meta = { drink: dr.id, temp: tp.id };
+  const sp = cust.sp.f(tags, cust, meta);
+  if (sp === "KO") return { tags, like: 0, dis: 0, sp: 0, eff: 0, total: 0, ko: true, bust: false, spD: cust.sp.d, n: ings.length };
+  if (sp === "BUST") return { tags, like: 0, dis: 0, sp: 0, eff: 0, total: 0, ko: false, bust: true, spD: cust.sp.d, n: ings.length };
+  let like = 0, dis = 0;
+  tags.forEach(t => { if (cust.likes.includes(t)) like++; if (cust.dislikes.includes(t)) dis++; });
+  const spts = typeof sp === "number" ? sp : 0;
+  const eff = ings.length === 1 ? 2 : ings.length === 2 ? 1 : 0;
+  return { tags, like, dis, sp: spts, eff, total: Math.max(0, like - dis + spts + eff), ko: false, bust: false, spD: spts !== 0 ? cust.sp.d : null, n: ings.length };
+}
+function aiPlay(hand, cust, pool) {
+  const combos = [];
+  for (const dr of DRINKS) for (const tp of TEMPS) for (let i = 0; i < hand.length; i++) {
+    combos.push({ dr, tp, ings: [hand[i]] });
+    for (let j = i + 1; j < hand.length; j++) {
+      combos.push({ dr, tp, ings: [hand[i], hand[j]] });
+      for (let k = j + 1; k < hand.length; k++) combos.push({ dr, tp, ings: [hand[i], hand[j], hand[k]] });
+    }
+  }
+  const sc = combos.map(c => ({ ...c, s: calcScore(c.dr, c.tp, c.ings, cust).total, n: c.ings.length }));
+  sc.sort((a, b) => b.s - a.s || a.n - b.n);
+  const p = Math.min(pool, sc.length);
+  return sc[Math.floor(Math.random() * p)];
+}
+
+// ─── RESPONSIVE SIZES ────────────────────────────────────
+const sz = {
+  xs: "clamp(0.55rem,1.4vw,0.65rem)",
+  sm: "clamp(0.6rem,1.5vw,0.7rem)",
+  md: "clamp(0.7rem,1.8vw,0.82rem)",
+  lg: "clamp(0.8rem,2.2vw,0.95rem)",
+  xl: "clamp(1rem,2.8vw,1.2rem)",
+  xxl: "clamp(1.6rem,5vw,2.2rem)",
+  title: "clamp(2rem,6.5vw,2.8rem)",
+  tag: "clamp(0.5rem,1.2vw,0.6rem)",
+  tiny: "clamp(0.48rem,1.1vw,0.55rem)",
+};
+const pad = {
+  xs: "clamp(2px,0.5vw,3px)",
+  sm: "clamp(4px,1vw,6px)",
+  md: "clamp(8px,2vw,12px)",
+  lg: "clamp(12px,3vw,18px)",
+  card: "clamp(6px,1.5vw,10px)",
+};
+
+// ─── STYLES ──────────────────────────────────────────────
+const FONT = "'Noto Sans TC','Hiragino Kaku Gothic Pro','Yu Gothic',sans-serif";
+const TFONT = "'Noto Serif TC',serif";
+const COL = { brown: "#5C3D2E", gold: "#8B6F47", cream: "#F7EED8", accent: "#B85C38", green: "#5a8a50" };
+const paperBg = { background: "radial-gradient(ellipse at 15% 50%,rgba(210,180,140,0.12) 0%,transparent 50%),radial-gradient(ellipse at 85% 20%,rgba(180,150,120,0.08) 0%,transparent 40%),linear-gradient(180deg,#f7eed8 0%,#f2e4cc 40%,#ede0c8 100%)" };
+const crd = { background: "linear-gradient(135deg,#fffef7,#faf5ea 50%,#f5eedd)", boxShadow: "1px 2px 6px rgba(92,61,46,0.12)", border: "1.5px solid #d4c4a8", borderRadius: pad.card };
+const mkB = (ok = true) => ({ background: ok ? "linear-gradient(135deg,#8B6F47,#5C3D2E)" : "#d4c4a8", color: ok ? "#fff" : "#a89880", border: "none", borderRadius: pad.card, padding: `${pad.sm} clamp(14px,3vw,22px)`, fontSize: sz.md, fontWeight: 700, cursor: ok ? "pointer" : "not-allowed", fontFamily: FONT, boxShadow: ok ? "0 2px 8px rgba(92,61,46,0.18)" : "none" });
+const typeS = { living: { bg: "#e8f0e4", bdr: "#9ab893", lbl: "生者" }, soul: { bg: "#e4e8f0", bdr: "#93a0b8", lbl: "靈魂" }, special: { bg: "#f0e8e4", bdr: "#b8a093", lbl: "特殊" } };
+const mw = "min(420px,92vw)";
+const lnk = null;
+
+// ─── COMPONENTS ──────────────────────────────────────────
+const Tag = ({ t, x }) => <span style={{ background: TC[t] || "#999", color: TT[t] || "#fff", fontSize: sz.tag, padding: `1px ${pad.xs}`, borderRadius: "7px", fontWeight: 600, lineHeight: 1.7, whiteSpace: "nowrap" }}>{t}{x > 1 ? `×${x}` : ""}</span>;
+const NTag = ({ t }) => <span style={{ background: "#fff", border: `1.5px solid ${TC[t]}`, color: TC[t], fontSize: sz.tag, padding: `0 ${pad.xs}`, borderRadius: "7px", fontWeight: 700, lineHeight: 1.7, whiteSpace: "nowrap" }}>-{t}</span>;
+function TList({ tags }) { const c = {}; tags.forEach(t => c[t] = (c[t] || 0) + 1); return <div style={{ display: "flex", gap: "2px", flexWrap: "wrap", justifyContent: "center" }}>{Object.entries(c).map(([t, n]) => <Tag key={t} t={t} x={n} />)}</div>; }
+
+function BBtn({ item, sel, onClick }) {
+  const s = sel?.id === item.id;
+  return (
+    <button onClick={() => onClick(item)} style={{ ...crd, padding: `${pad.xs} ${pad.sm}`, cursor: "pointer", outline: s ? "2.5px solid " + COL.gold : "none", transform: s ? "scale(1.05)" : "none", transition: "all 0.12s", textAlign: "center", minWidth: "clamp(44px,11vw,54px)", background: s ? "#f5eedd" : "#fffef7" }}>
+      <div style={{ fontSize: sz.lg, lineHeight: 1 }}>{item.icon}</div>
+      <div style={{ fontSize: sz.tiny, fontWeight: 700, color: COL.brown, marginTop: "1px" }}>{item.name}</div>
+      <div style={{ display: "flex", gap: "1px", justifyContent: "center", flexWrap: "wrap", marginTop: "1px" }}>{item.tags.map((t, i) => <Tag key={i} t={t} />)}</div>
+      {item.aD && <div style={{ fontSize: "clamp(0.4rem,0.9vw,0.48rem)", color: COL.accent, fontWeight: 600, marginTop: "1px" }}>{item.aD}</div>}
+    </button>
+  );
+}
+
+function ICard({ c, selected, onClick, disabled }) {
+  return (
+    <button onClick={onClick} disabled={disabled && !selected} style={{ ...crd, padding: `${pad.xs} ${pad.xs}`, cursor: disabled && !selected ? "not-allowed" : "pointer", opacity: disabled && !selected ? 0.4 : 1, outline: selected ? "2.5px solid " + COL.gold : "none", transform: selected ? "translateY(-4px)" : "none", transition: "all 0.12s", textAlign: "center", width: "100%", maxWidth: "clamp(66px,17vw,88px)", minWidth: "clamp(56px,14vw,70px)", position: "relative", background: selected ? "#f5eedd" : "#fffef7" }}>
+      <div style={{ fontSize: sz.xl, lineHeight: 1 }}>{c.icon}</div>
+      <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.brown, margin: "1px 0", lineHeight: 1.1 }}>{c.name}</div>
+      <div style={{ display: "flex", gap: "1px", justifyContent: "center", flexWrap: "wrap" }}>{c.tags.map((t, i) => <Tag key={i} t={t} />)}{c.neg.map((t, i) => <NTag key={"n" + i} t={t} />)}</div>
+      {selected && <div style={{ position: "absolute", top: "-3px", right: "-3px", background: COL.gold, color: "#fff", borderRadius: "50%", width: "14px", height: "14px", fontSize: "0.48rem", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>✓</div>}
+    </button>
+  );
+}
+
+function TrackBars({ players, goal }) {
+  const cells = Array.from({ length: goal }, (_, i) => i + 1);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
+      {players.map((p, pi) => (
+        <div key={pi} style={{ display: "flex", alignItems: "center", gap: "2px" }}>
+          <span style={{ fontSize: sz.sm, width: "18px", textAlign: "center" }}>{p.icon}</span>
+          <div style={{ display: "flex", gap: "1px" }}>
+            {cells.map(i => (
+              <div key={i} style={{ width: "clamp(15px,3.8vw,22px)", height: "clamp(11px,2.8vw,15px)", borderRadius: "3px", border: `1.5px solid ${i <= p.track ? (p.isP ? COL.green : COL.accent) : "#d4c4a8"}`, background: i <= p.track ? (p.isP ? "#d4eacc" : "#f0ddd4") : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "clamp(0.32rem,0.8vw,0.4rem)", color: i <= p.track ? COL.brown : "#c4b498", fontWeight: 600, transition: "all 0.3s" }}>{i === goal ? "☀" : i}</div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CustCard({ c }) {
+  if (!c) return null;
+  const ts = typeS[c.type];
+  return (
+    <div style={{ ...crd, background: ts.bg, borderColor: ts.bdr, padding: `${pad.sm} ${pad.card}`, position: "relative" }}>
+      <div style={{ position: "absolute", top: "-6px", right: "8px", background: ts.bg, border: `1px solid ${ts.bdr}`, borderRadius: "4px", padding: "0 5px", fontSize: sz.tiny, fontWeight: 700, color: COL.brown }}>{ts.lbl}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: pad.card }}>
+        <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{c.icon}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{c.name}</div>
+          <div style={{ fontSize: sz.xs, color: "#7a6b5a", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>「{c.line}」</div>
+          <div style={{ display: "flex", gap: "2px", flexWrap: "wrap", marginTop: "2px", alignItems: "center" }}>
+            <span style={{ fontSize: sz.tiny, color: "#9a8b7a" }}>♡</span>
+            {c.likes.map((t, i) => <Tag key={i} t={t} />)}
+            {c.dislikes.length > 0 && <><span style={{ fontSize: sz.tiny, color: "#9a8b7a", marginLeft: "2px" }}>✕</span>{c.dislikes.map((t, i) => <span key={i} style={{ background: "#fff", border: `1px solid ${TC[t]}`, color: TC[t], fontSize: sz.tag, padding: "1px 5px", borderRadius: "7px", fontWeight: 600, lineHeight: 1.7 }}>{t}</span>)}</>}
+          </div>
+          <div style={{ fontSize: sz.xs, color: COL.accent, marginTop: "1px", fontWeight: 600, whiteSpace: "pre-line" }}>★ {c.sp.d}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Overlay({ children }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(92,61,46,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, backdropFilter: "blur(3px)", padding: pad.md, overflow: "auto" }}>
+      <div style={{ ...crd, borderRadius: "14px", padding: `${pad.lg} ${pad.md}`, maxWidth: mw, width: "100%", textAlign: "center", maxHeight: "95vh", overflowY: "auto" }}>{children}</div>
+    </div>
+  );
+}
+
+function SBrk({ r }) {
+  if (r.ko) return <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.accent }}>🦭 出局！</div>;
+  if (r.bust) return <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.accent }}>💥 爆牌！</div>;
+  return (
+    <div style={{ fontSize: sz.tiny, color: "#7a6b5a", lineHeight: 1.6 }}>
+      ♡{r.like}{r.dis > 0 && <span> ✕{r.dis}</span>}{r.sp !== 0 && <span style={{ color: r.sp > 0 ? COL.green : COL.accent }}> ★{r.sp > 0 ? "+" : ""}{r.sp}</span>}{r.eff > 0 && <span style={{ color: COL.gold }}> 效+{r.eff}</span>}
+    </div>
+  );
+}
+
+function MenuBtn({ onClick, children, style: s }) {
+  return <button onClick={onClick} style={{ ...crd, padding: `${pad.md} ${pad.card}`, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", transition: "transform 0.1s", width: "100%", ...s }} onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"} onMouseLeave={e => e.currentTarget.style.transform = "none"}>{children}</button>;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN
+// ═══════════════════════════════════════════════════════════
+function Game() {
+  const [phase, setPhase] = useState("loading");
+  const [mode, setMode] = useState(null);
+  const [unlocked, setUnlocked] = useState([false, false, false, false]);
+  const [saving, setSaving] = useState(false);
+  const [debugMode, setDebugMode] = useState(false);
+  const [showDebugPw, setShowDebugPw] = useState(false);
+  const [debugPw, setDebugPw] = useState("");
+  const [debugLocked, setDebugLocked] = useState(false);
+  const ef = debugMode ? [true, true, true, true] : unlocked; // effectiveUnlocked
+
+  // Game state
+  const [opps, setOpps] = useState([]);
+  const [diffPool, setDiffPool] = useState(15);
+  const [goal, setGoal] = useState(6);
+  const [pDeck, setPDeck] = useState([]); const [pHand, setPHand] = useState([]);
+  const [selDr, setSelDr] = useState(null); const [selTp, setSelTp] = useState(null); const [selIn, setSelIn] = useState([]);
+  const [pTrack, setPTrack] = useState(0);
+  const [aiDecks, setAiDecks] = useState([]); const [aiHands, setAiHands] = useState([]); const [aiTracks, setAiTracks] = useState([]);
+  const [custDeck, setCustDeck] = useState([]); const [custIdx, setCustIdx] = useState(0);
+  const [res, setRes] = useState(null); const [hist, setHist] = useState([]);
+  const [storyOppIdx, setStoryOppIdx] = useState(0);
+  const [storyResult, setStoryResult] = useState(null);
+  const [vsOppSel, setVsOppSel] = useState([0]); const [vsDiff, setVsDiff] = useState(1);
+  const [serveHint, setServeHint] = useState("");
+
+  // Load save on mount
+  useEffect(() => {
+    (async () => {
+      const save = await loadSave();
+      if (save && save.unlocked) setUnlocked(save.unlocked);
+      setPhase("title");
+    })();
+  }, []);
+
+  const doUnlock = useCallback(async (idx) => {
+    const nu = [...unlocked]; nu[idx] = true; setUnlocked(nu);
+    setSaving(true);
+    await writeSave({ unlocked: nu });
+    setSaving(false);
+  }, [unlocked]);
+
+  const doReset = useCallback(async () => {
+    setUnlocked([false, false, false, false]);
+    await writeSave(DEFAULT_SAVE);
+  }, []);
+
+  const exitToTitle = useCallback(() => {
+    setRes(null);
+    setStoryResult(null);
+    setServeHint("");
+    setMode(null);
+    setPhase("title");
+  }, []);
+
+  const sealOpen = ef[0] && ef[1] && ef[2];
+  const curCust = custDeck[custIdx] || null;
+
+  const initGame = useCallback((opponents, dp, g) => {
+    const pd = mkDeck(), cd = mkCust();
+    const ads = opponents.map(() => mkDeck());
+    setPHand(pd.slice(0, 5)); setPDeck(pd.slice(5));
+    setAiHands(ads.map(d => d.slice(0, 5))); setAiDecks(ads.map(d => d.slice(5)));
+    setAiTracks(opponents.map(() => 0));
+    setOpps(opponents); setDiffPool(dp); setGoal(g);
+    setCustDeck(cd); setCustIdx(0);
+    setSelDr(null); setSelTp(null); setSelIn([]); setServeHint("");
+    setPTrack(0); setRes(null); setHist([]); setStoryResult(null); setPhase("playing");
+  }, []);
+
+  const toggleIn = u => { if (res) return; setSelIn(p => p.includes(u) ? p.filter(x => x !== u) : p.length < 3 ? [...p, u] : p); setServeHint(""); };
+  const canServe = selDr && selTp && selIn.length >= 1;
+
+  const tryServe = () => {
+    if (canServe) { serve(); return; }
+    const missing = [];
+    if (!selDr) missing.push("飲品基底");
+    if (!selTp) missing.push("溫度");
+    if (selIn.length < 1) missing.push("至少一張食材");
+    setServeHint("還沒選擇：" + missing.join("、"));
+  };
+
+  const pickDr = v => { setSelDr(v); setServeHint(""); };
+  const pickTp = v => { setSelTp(v); setServeHint(""); };
+
+  const serve = () => {
+    if (!canServe) return;
+    const customer = curCust;
+    const pIngs = pHand.filter(c => selIn.includes(c.uid));
+    const pR = calcScore(selDr, selTp, pIngs, customer);
+    const aiPlays = opps.map((o, i) => { const p = aiPlay(aiHands[i], customer, diffPool); return { play: p, result: calcScore(p.dr, p.tp, p.ings, customer) }; });
+    const all = [{ icon: "🌱", name: "時葉", result: pR, ings: pIngs, isP: true, idx: -1, drink: selDr, temp: selTp }];
+    aiPlays.forEach((ap, i) => all.push({ icon: opps[i].icon, name: opps[i].name, result: ap.result, ings: ap.play.ings, isP: false, idx: i, drink: ap.play.dr, temp: ap.play.tp }));
+    const koAdv = all.map(() => 0);
+    if (customer.name === "鐘聲") all.forEach((p, i) => { if (p.result.ko) all.forEach((_, j) => { if (j !== i) koAdv[j]++; }); });
+    const valid = all.filter(p => !p.result.ko && !p.result.bust);
+    let winIdx = -2;
+    if (valid.length > 0) { valid.sort((a, b) => b.result.total - a.result.total || a.result.n - b.result.n); const top = valid[0]; const tied = valid.filter(v => v.result.total === top.result.total && v.result.n === top.result.n); if (tied.length === 1) winIdx = all.indexOf(top); }
+    let npt = Math.min(goal, pTrack + koAdv[0] + (winIdx === 0 ? 1 : 0));
+    const nat = aiTracks.map((t, i) => Math.min(goal, t + koAdv[i + 1] + (winIdx === i + 1 ? 1 : 0)));
+    setRes({ all, winIdx, koAdv, customer }); setHist(h => [...h, { customer, all, winIdx }]); setPTrack(npt); setAiTracks(nat);
+  };
+
+  const nextRound = () => {
+    if (pTrack >= goal || aiTracks.some(t => t >= goal)) {
+      if (mode === "story" && pTrack >= goal) {
+        const idx = storyOppIdx; doUnlock(idx);
+        const opp = idx === 3 ? SEAL_OPP : STORY_OPPS[idx];
+        setStoryResult(opp);
+      }
+      setPhase("end"); setRes(null); return;
+    }
+    const pUsed = new Set(selIn); const pRem = pHand.filter(c => !pUsed.has(c.uid));
+    const pDr2 = Math.min(5 - pRem.length, pDeck.length);
+    let npd = pDeck.slice(pDr2); if (npd.length < 5) npd = [...npd, ...mkDeck()];
+    setPHand([...pRem, ...pDeck.slice(0, pDr2)]); setPDeck(npd);
+    const nAH = [...aiHands], nAD = [...aiDecks];
+    res.all.filter(a => !a.isP).forEach(a => {
+      const i = a.idx; const used = new Set(a.ings.map(c => c.uid));
+      const rem = nAH[i].filter(c => !used.has(c.uid)); const dr = Math.min(5 - rem.length, nAD[i].length);
+      let nd = nAD[i].slice(dr); if (nd.length < 5) nd = [...nd, ...mkDeck()];
+      nAH[i] = [...rem, ...nAD[i].slice(0, dr)]; nAD[i] = nd;
+    });
+    setAiHands(nAH); setAiDecks(nAD);
+    setSelDr(null); setSelTp(null); setSelIn([]); setRes(null); setServeHint("");
+    setCustIdx(i => { let n = i + 1; if (n >= custDeck.length) { setCustDeck(mkCust()); return 0; } return n; });
+  };
+
+  const trackP = [{ icon: "🌱", track: pTrack, isP: true }, ...opps.map((o, i) => ({ icon: o.icon, track: aiTracks[i] || 0, isP: false }))];
+
+  // ══════════ LOADING ══════════
+  if (phase === "loading") {
+    return (
+      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {lnk}
+        <div style={{ fontSize: sz.md, color: "#9a8b7a" }}>載入中⋯</div>
+      </div>
+    );
+  }
+
+  // ══════════ TITLE ══════════
+  if (phase === "title") {
+    return (
+      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
+        {lnk}
+        <div style={{ textAlign: "center", maxWidth: mw }}>
+          <div style={{ fontSize: sz.xs, letterSpacing: "0.3em", color: "#9a8b7a", fontWeight: 600, marginBottom: "6px" }}>A CARD GAME BY A WANDERING SOUL</div>
+          <div style={{ fontFamily: FONT, fontSize: sz.title, fontWeight: 900, color: COL.brown, lineHeight: 1.2, letterSpacing: "0.06em" }}>最強咖啡師</div>
+          <div style={{ fontSize: sz.sm, color: COL.gold, marginTop: "4px", letterSpacing: "0.12em", fontWeight: 500, marginBottom: pad.lg }}>THE STRONGEST BARISTA</div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+            <MenuBtn onClick={() => { setMode("story"); setPhase("story_sel"); }}>
+              <div style={{ fontSize: sz.xxl }}>📖</div>
+              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>故事模式</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>與破曉的夥伴對戰，解鎖故事</div></div>
+            </MenuBtn>
+            <MenuBtn onClick={() => { setMode("vs"); setPhase("vs_sel"); }}>
+              <div style={{ fontSize: sz.xxl }}>⚔️</div>
+              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>對戰模式</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>2～4人，自選難度與對手</div></div>
+            </MenuBtn>
+            <MenuBtn onClick={() => setPhase("library")}>
+              <div style={{ fontSize: sz.xxl }}>📚</div>
+              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>故事集</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>閱讀已解鎖的故事（{ef.filter(Boolean).length}/{ef.length}）</div></div>
+            </MenuBtn>
+          </div>
+
+          <div onClick={() => { if (!debugMode && !debugLocked && !showDebugPw) setShowDebugPw(true); }} style={{ marginTop: pad.lg, fontSize: sz.tiny, color: "#b8a893", lineHeight: 1.6, cursor: (!debugMode && !debugLocked && !showDebugPw) ? "pointer" : "default", userSelect: "none" }}>「要是有人喜歡遊玩我設計的遊戲就好了。」<br />—— 捧著紙盒的迷路靈魂</div>
+          {saving && <div style={{ fontSize: sz.tiny, color: COL.gold, marginTop: "4px" }}>儲存中⋯</div>}
+
+          {/* ── DEBUG (one-shot password) ── */}
+          {showDebugPw && !debugMode && !debugLocked && (
+            <div style={{ marginTop: pad.md, textAlign: "center" }}>
+              <div style={{ fontSize: sz.tiny, color: COL.gold, marginBottom: pad.xs, fontWeight: 600 }}>請輸入魔法咒語</div>
+              <div style={{ display: "flex", justifyContent: "center", gap: pad.xs, alignItems: "center" }}>
+                <input value={debugPw} onChange={e => setDebugPw(e.target.value)} autoFocus placeholder="⋯⋯" type="password" style={{ background: "#f5eedd", border: "1.5px solid #d4c4a8", borderRadius: "6px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontFamily: FONT, color: COL.brown, outline: "none", width: "140px", textAlign: "center" }} onKeyDown={e => { if (e.key === "Enter") { if (_ck(debugPw)) { setDebugMode(true); setShowDebugPw(false); } else { setDebugLocked(true); setShowDebugPw(false); setDebugPw(""); } }}} />
+                <button onClick={() => { setShowDebugPw(false); setDebugPw(""); }} style={{ background: "none", border: "none", color: "#c4b498", fontSize: sz.tiny, cursor: "pointer", fontFamily: FONT }}>✕</button>
+              </div>
+            </div>
+          )}
+          {debugMode && (
+            <div style={{ marginTop: pad.sm, display: "flex", justifyContent: "center", gap: pad.sm, alignItems: "center" }}>
+              <div style={{ fontSize: sz.tiny, color: COL.green, fontWeight: 700 }}>🔧 DEBUG ON</div>
+              <button onClick={doReset} style={{ background: "transparent", color: COL.accent, border: `1.5px solid ${COL.accent}`, borderRadius: "8px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT }}>重置存檔</button>
+              <button onClick={() => { setDebugMode(false); }} style={{ background: "transparent", color: "#9a8b7a", border: `1.5px solid #d4c4a8`, borderRadius: "8px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT }}>關閉</button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ══════════ LIBRARY ══════════
+  if (phase === "library") {
+    const items = [...STORY_OPPS.map((o, i) => ({ ...o, idx: i }))];
+    if (sealOpen || ef[3]) items.push({ ...SEAL_OPP, idx: 3 });
+    return (
+      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
+        {lnk}
+        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
+          <div style={{ fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>📚 故事集</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+            {items.map(o => {
+              const ok = ef[o.idx];
+              return (
+                <button key={o.id} onClick={() => { if (ok) { setStoryResult(o); setPhase("story_view"); } }} style={{ ...crd, padding: `${pad.md}`, cursor: ok ? "pointer" : "default", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", opacity: ok ? 1 : 0.5 }}>
+                  <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{ok ? o.icon : "🔒"}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{ok ? o.name : "???"}</div>
+                    <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{ok ? "點擊閱讀故事" : "在故事模式中擊敗對手來解鎖"}</div>
+                  </div>
+                  {ok && <div style={{ background: COL.green, color: "#fff", borderRadius: "6px", padding: "2px 8px", fontSize: sz.tiny, fontWeight: 700 }}>✓</div>}
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={() => setPhase("title")} style={{ marginTop: pad.md, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回主選單</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ══════════ STORY VIEW ══════════
+  if (phase === "story_view" && storyResult) {
+    const idx = storyResult.storyIdx;
+    const text = ef[idx] ? _dec(_S[idx]) : "";
+    return (
+      <div style={{ ...paperBg, minHeight: "100dvh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: pad.lg, overflowY: "auto" }}>
+        {lnk}
+        <div style={{ ...crd, maxWidth: mw, width: "100%", padding: pad.lg, textAlign: "center", margin: "auto 0", maxHeight: `calc(100dvh - (${pad.lg} * 2))`, overflowY: "auto" }}>
+          <div style={{ fontSize: "clamp(2rem,6vw,2.5rem)", marginBottom: "8px" }}>{storyResult.icon}</div>
+          <div style={{ fontFamily: TFONT, fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>{storyResult.name}的故事</div>
+          <div style={{ fontSize: sz.md, color: "#7a6b5a", lineHeight: 1.8, marginBottom: pad.lg, textAlign: "left" }}>
+            {text.split("\n").map((line, i) => {
+              const trimmed = line.trim();
+              const isStoryTitle = ["繽紛", "心意", "幸運星", "後記"].includes(trimmed);
+              return (
+                <div key={`${trimmed || "line"}-${i}`} style={{ fontWeight: isStoryTitle ? 700 : 400, textAlign: isStoryTitle ? "center" : "left" }}>
+                  {line || "\u00A0"}
+                </div>
+              );
+            })}
+          </div>
+          <button onClick={() => setPhase("library")} style={mkB()}>返回故事集</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ══════════ STORY SELECT ══════════
+  if (phase === "story_sel") {
+    const items = [...STORY_OPPS.map((o, i) => ({ ...o, i }))];
+    if (sealOpen) items.push({ ...SEAL_OPP, i: 3 });
+    return (
+      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
+        {lnk}
+        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
+          <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "4px", fontWeight: 600 }}>📖 故事模式</div>
+          <div style={{ fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>選擇對手</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+            {items.map(o => (
+              <button key={o.id} onClick={() => { setStoryOppIdx(o.i); initGame([o], o.diff, 6); setMode("story"); }} style={{ ...crd, padding: `${pad.md} ${pad.card}`, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", position: "relative" }}>
+                <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{o.icon}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>{o.name}</div>
+                  <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{o.desc}</div>
+                </div>
+                {ef[o.i] && <div style={{ background: COL.green, color: "#fff", borderRadius: "6px", padding: "2px 8px", fontSize: sz.tiny, fontWeight: 700, flexShrink: 0 }}>✓ 已解鎖</div>}
+              </button>
+            ))}
+          </div>
+          {!sealOpen && <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginTop: "10px" }}>通關全部對手後，將有特別挑戰⋯⋯</div>}
+          <button onClick={() => setPhase("title")} style={{ marginTop: pad.md, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ══════════ VS SELECT ══════════
+  if (phase === "vs_sel") {
+    const avail = VS_OPPS.map(o => ({ ...o, isLocked: o.locked && !ef[3] }));
+    const toggleOpp = idx => { if (avail[idx].isLocked) return; setVsOppSel(prev => { if (prev.includes(idx)) return prev.length > 1 ? prev.filter(x => x !== idx) : prev; if (prev.length >= 3) return prev; return [...prev, idx]; }); };
+    const nP = vsOppSel.length + 1;
+    const goalN = nP === 2 ? 6 : nP === 3 ? 5 : 4;
+    return (
+      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
+        {lnk}
+        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
+          <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "4px", fontWeight: 600 }}>⚔️ 對戰模式</div>
+          <div style={{ fontSize: sz.lg, fontWeight: 900, color: COL.brown, marginBottom: pad.sm }}>選擇對手（1～3位）</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: pad.xs, marginBottom: pad.md }}>
+            {avail.map((o, i) => (
+              <button key={o.id} onClick={() => toggleOpp(i)} disabled={o.isLocked} style={{ ...crd, padding: `${pad.sm} ${pad.card}`, cursor: o.isLocked ? "not-allowed" : "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "8px", outline: vsOppSel.includes(i) ? "2.5px solid " + COL.gold : "none", opacity: o.isLocked ? 0.4 : 1, background: vsOppSel.includes(i) ? "#f5eedd" : "#fffef7" }}>
+                <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{o.icon}</div>
+                <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{o.name}</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{o.isLocked ? "🔒 故事模式全通關後解鎖" : o.desc}</div></div>
+                {vsOppSel.includes(i) && <div style={{ background: COL.gold, color: "#fff", borderRadius: "50%", width: "18px", height: "18px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.5rem", fontWeight: 700 }}>✓</div>}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: sz.md, fontWeight: 700, color: COL.brown, marginBottom: pad.xs }}>難度選擇</div>
+          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap", marginBottom: pad.md }}>
+            {DIFFS.map((d, i) => (
+              <button key={d.id} onClick={() => setVsDiff(i)} style={{ ...crd, padding: `${pad.xs} ${pad.sm}`, cursor: "pointer", outline: vsDiff === i ? "2.5px solid " + COL.gold : "none", background: vsDiff === i ? "#f5eedd" : "#fffef7", textAlign: "center" }}>
+                <div style={{ fontWeight: 700, fontSize: sz.sm, color: COL.brown }}>{d.name}</div>
+                <div style={{ fontSize: sz.tiny, color: "#7a6b5a" }}>{d.desc}</div>
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: sz.xs, color: "#9a8b7a", marginBottom: pad.sm }}>{nP}人 · {goalN}分即勝 · {DIFFS[vsDiff].name}</div>
+          <button onClick={() => initGame(vsOppSel.map(i => avail[i]), DIFFS[vsDiff].pool, goalN)} style={{ ...mkB(), padding: `${pad.sm} clamp(20px,5vw,30px)` }}>開始！</button>
+          <div><button onClick={() => setPhase("title")} style={{ marginTop: pad.sm, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回</button></div>
+        </div>
+      </div>
+    );
+  }
+
+  // ══════════ PLAYING ══════════
+  const preview = selDr && selTp && selIn.length >= 1 ? resolve(selDr, selTp, pHand.filter(c => selIn.includes(c.uid))) : null;
+  const effL = selIn.length === 1 ? "+2" : selIn.length === 2 ? "+1" : selIn.length === 3 ? "+0" : "";
+
+  return (
+    <div style={{ ...paperBg, fontFamily: FONT, display: "flex", flexDirection: "column", minHeight: "100dvh", maxHeight: "100dvh", overflow: "hidden", position: "relative" }}>
+      {lnk}
+
+      {/* Header */}
+      <div style={{ padding: `${pad.xs} ${pad.sm}`, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px dashed #d4c4a8", flexShrink: 0, gap: pad.sm }}>
+        <div style={{ fontSize: sz.md, fontWeight: 900, color: COL.brown }}>最強咖啡師</div>
+        <div style={{ display: "flex", alignItems: "center", gap: pad.xs }}>
+          <TrackBars players={trackP} goal={goal} />
+          <button onClick={exitToTitle} style={{ background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", borderRadius: "999px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT, whiteSpace: "nowrap" }}>退出主目錄</button>
+        </div>
+      </div>
+
+      {/* Customer */}
+      <div style={{ padding: `${pad.xs} ${pad.sm} ${pad.xs}`, flexShrink: 0 }}><CustCard c={curCust} /></div>
+
+      {/* AI hands */}
+      <div style={{ padding: `1px ${pad.sm}`, flexShrink: 0, display: "flex", gap: pad.sm, flexWrap: "wrap" }}>
+        {opps.map((o, i) => (
+          <div key={i}>
+            <div style={{ fontSize: sz.tiny, color: "#9a8b7a", fontWeight: 600, marginBottom: "1px" }}>{o.icon} {o.name}</div>
+            <div style={{ display: "flex", gap: "1px" }}>
+              {(aiHands[i] || []).map((_, j) => <div key={j} style={{ width: "clamp(18px,4.5vw,24px)", height: "clamp(22px,5.5vw,30px)", borderRadius: "3px", background: "linear-gradient(135deg,#e4d8c4,#d4c4a8)", border: "1px solid #c4b498", display: "flex", alignItems: "center", justifyContent: "center", fontSize: sz.tiny, color: "#b8a893" }}>?</div>)}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Base + Hand + serve (combined bottom section) */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: `0 ${pad.xs} calc(${pad.sm} + env(safe-area-inset-bottom, 0px) + 14px)`, minHeight: 0, overflow: "auto" }}>
+        {/* Base selection */}
+        <div style={{ flexShrink: 0, padding: `${pad.xs} 0 1px` }}>
+          <div style={{ fontSize: sz.tiny, color: "#9a8b7a", fontWeight: 600, marginBottom: "2px", textAlign: "center" }}>基底選擇</div>
+          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
+            {DRINKS.map(d => <BBtn key={d.id} item={d} sel={selDr} onClick={pickDr} />)}
+            <span style={{ color: "#d4c4a8", fontWeight: 700, fontSize: sz.sm }}>＋</span>
+            {TEMPS.map(t => <BBtn key={t.id} item={t} sel={selTp} onClick={pickTp} />)}
+          </div>
+        </div>
+
+        {/* Ingredients */}
+        <div style={{ flexShrink: 0, marginTop: pad.xs }}>
+          <div style={{ textAlign: "center", fontSize: sz.tiny, color: "#9a8b7a", marginBottom: "2px", fontWeight: 600 }}>
+            🌱 食材（{selIn.length}/3）{effL && <span style={{ color: COL.gold, marginLeft: "4px" }}>效率{effL}</span>}
+          </div>
+          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap", marginBottom: pad.xs }}>
+            {pHand.map(c => <ICard key={c.uid} c={c} selected={selIn.includes(c.uid)} onClick={() => toggleIn(c.uid)} disabled={selIn.length >= 3} />)}
+          </div>
+        </div>
+
+        {preview && <div style={{ textAlign: "center", marginBottom: pad.xs, flexShrink: 0 }}><div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginBottom: "1px" }}>預覽</div><TList tags={preview} /></div>}
+        {serveHint && <div style={{ textAlign: "center", fontSize: sz.tiny, color: COL.accent, fontWeight: 600, marginBottom: "2px", flexShrink: 0 }}>{serveHint}</div>}
+        <div style={{ textAlign: "center", flexShrink: 0 }}><button onClick={tryServe} style={mkB(canServe || true)}>出餐</button></div>
+      </div>
+
+      {/* Round result */}
+      {res && (
+        <Overlay>
+          <div style={{ fontSize: sz.xxl, marginBottom: "1px" }}>{res.customer.icon}</div>
+          <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown, marginBottom: pad.sm }}>{res.customer.name}</div>
+          <div style={{ display: "flex", gap: pad.xs, marginBottom: pad.sm, justifyContent: "center", flexWrap: "wrap" }}>
+            {res.all.map((p, i) => {
+              const isW = res.winIdx === i;
+              return (
+                <div key={i} style={{ flex: "1 1 0", minWidth: "clamp(60px,16vw,75px)", maxWidth: "clamp(85px,24vw,115px)", background: isW ? (p.isP ? "#e8f0e4" : "#f0e8e4") : "#f7eed8", borderRadius: "7px", padding: `${pad.xs} ${pad.xs}`, border: isW ? `2px solid ${p.isP ? "#9ab893" : "#b8a093"}` : "1px solid #e4d8c4" }}>
+                  <div style={{ fontSize: sz.lg }}>{p.icon}</div>
+                  <div style={{ fontSize: sz.tiny, fontWeight: 700, color: COL.brown }}>{p.name}</div>
+                  <div style={{ fontSize: "clamp(0.4rem,1vw,0.48rem)", color: "#9a8b7a", margin: "1px 0" }}>{p.drink.icon}{p.temp.icon}×{p.ings.length}</div>
+                  <TList tags={p.result.tags} />
+                  <SBrk r={p.result} />
+                  {!p.result.ko && !p.result.bust && <div style={{ fontSize: sz.xl, fontWeight: 900, color: isW ? (p.isP ? COL.green : COL.accent) : COL.brown }}>{p.result.total}</div>}
+                </div>
+              );
+            })}
+          </div>
+          {res.koAdv.some(k => k > 0) && <div style={{ fontSize: sz.tiny, color: COL.accent, fontWeight: 700, marginBottom: "3px" }}>🦭 出局懲罰！{res.all.map((p, i) => res.koAdv[i] > 0 ? `${p.icon}+${res.koAdv[i]}格 ` : "").join("")}</div>}
+          <div style={{ fontWeight: 700, fontSize: sz.sm, color: res.winIdx >= 0 ? (res.all[res.winIdx].isP ? COL.green : COL.accent) : COL.gold, marginBottom: "3px" }}>
+            {res.winIdx >= 0 ? `${res.all[res.winIdx].icon} ${res.all[res.winIdx].name}的飲品最受歡迎！` : "平手！無人得分。"}
+          </div>
+          <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginBottom: pad.sm }}>{trackP.map(p => `${p.icon}${p.track}`).join(" · ")}</div>
+          <button onClick={nextRound} style={mkB()}>{pTrack >= goal || aiTracks.some(t => t >= goal) ? "查看結果" : "下一位客人"}</button>
+        </Overlay>
+      )}
+
+      {/* End */}
+      {phase === "end" && (() => {
+        const allP = [{ icon: "🌱", name: "時葉", track: pTrack, isP: true }, ...opps.map((o, i) => ({ icon: o.icon, name: o.name, track: aiTracks[i], isP: false, opp: o }))];
+        const winner = allP.reduce((a, b) => a.track >= b.track ? a : b);
+        const pWon = winner.isP;
+        return (
+          <Overlay>
+            <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "3px", fontWeight: 600 }}>今晚的營業結束了</div>
+            <div style={{ fontFamily: TFONT, fontSize: sz.xl, fontWeight: 900, color: pWon ? COL.green : COL.accent, margin: `4px 0 ${pad.sm}` }}>
+              {pWon ? "☀ 時葉 迎來了破曉！" : `${winner.icon} ${winner.name} 迎來了破曉⋯`}
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", gap: pad.md, marginBottom: pad.sm, flexWrap: "wrap" }}>
+              {allP.map((p, i) => <div key={i}><div style={{ fontSize: sz.tiny, color: "#9a8b7a" }}>{p.icon} {p.name}</div><div style={{ fontSize: sz.xxl, fontWeight: 900, color: COL.brown }}>{p.track}</div></div>)}
+            </div>
+            {mode === "story" && pWon && storyResult && (
+              <div style={{ ...crd, padding: pad.md, marginBottom: pad.sm, background: "#f7eed8" }}>
+                <div style={{ fontSize: sz.sm, fontWeight: 700, color: COL.gold, marginBottom: "4px" }}>🔓 故事解鎖！</div>
+                <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{storyResult.icon}「{storyResult.loseQ}」</div>
+                <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginTop: "4px" }}>可在主選單「📚 故事集」中閱讀</div>
+              </div>
+            )}
+            {!pWon && winner.opp && <div style={{ fontSize: sz.md, color: "#7a6b5a", fontStyle: "italic", margin: `4px 0 ${pad.sm}` }}>{winner.icon}「{winner.opp.winQ || ""}」</div>}
+            <div style={{ background: "#f7eed8", borderRadius: "7px", padding: `${pad.xs} ${pad.sm}`, marginBottom: pad.sm, textAlign: "left", maxHeight: "clamp(75px,20vw,110px)", overflowY: "auto" }}>
+              {hist.map((h, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: sz.tiny, color: COL.brown, padding: "2px 0", borderBottom: i < hist.length - 1 ? "1px dashed #e4d8c4" : "none" }}>
+                  <span>{h.customer.icon} {h.customer.name}</span>
+                  <span style={{ fontWeight: 700, color: h.winIdx >= 0 ? (h.all[h.winIdx].isP ? COL.green : COL.accent) : "#9a8b7a" }}>{h.winIdx >= 0 ? h.all[h.winIdx].icon : "—"}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap" }}>
+              <button onClick={() => setPhase(mode === "story" ? "story_sel" : "vs_sel")} style={{ ...mkB(), background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", boxShadow: "none" }}>{mode === "story" ? "返回故事" : "選對手"}</button>
+              <button onClick={() => initGame(opps, diffPool, goal)} style={mkB()}>再來一局</button>
+              <button onClick={() => setPhase("title")} style={{ ...mkB(), background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", boxShadow: "none" }}>主選單</button>
+            </div>
+          </Overlay>
+        );
+      })()}
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(Game));
+  </script>
+</body>
+</html>
