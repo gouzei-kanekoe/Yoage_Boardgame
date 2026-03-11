@@ -8,7 +8,8 @@
   <meta name="theme-color" content="#5C3D2E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" /></noscript>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body, #root { width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; }
@@ -17,13 +18,54 @@
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #d4c4a8; border-radius: 4px; }
+    #loading-screen {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: #F7EED8; color: #5C3D2E; font-family: sans-serif; z-index: 9999;
+    }
+    #loading-screen .spinner {
+      width: 40px; height: 40px; border: 3px solid #d4c4a8;
+      border-top-color: #8B6F47; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #error-screen {
+      position: fixed; inset: 0; display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: #F7EED8; color: #5C3D2E; font-family: sans-serif;
+      text-align: center; padding: 20px; z-index: 9999;
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <div id="loading-screen">
+    <div class="spinner"></div>
+    <p style="font-size:14px;opacity:0.7">載入中…</p>
+  </div>
+  <div id="error-screen">
+    <p style="font-size:18px;font-weight:bold;margin-bottom:12px">⚠️ 載入失敗</p>
+    <p style="font-size:13px;opacity:0.7">請檢查網路連線後重新整理頁面</p>
+    <button onclick="location.reload()" style="margin-top:20px;padding:10px 24px;background:#8B6F47;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px">重新整理</button>
+  </div>
+  <script>
+    window.__scriptErrors = 0;
+    function handleScriptError(name) {
+      window.__scriptErrors++;
+      console.error('Failed to load: ' + name);
+      document.getElementById('loading-screen').style.display = 'none';
+      document.getElementById('error-screen').style.display = 'flex';
+    }
+    setTimeout(function() {
+      var ls = document.getElementById('loading-screen');
+      if (ls && ls.style.display !== 'none') {
+        ls.querySelector('p').textContent = '首次載入較慢，請稍候…';
+      }
+    }, 8000);
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin onerror="handleScriptError('react')"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin onerror="handleScriptError('react-dom')"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" onerror="handleScriptError('babel')"></script>
   <script type="text/babel">
 const { useState, useCallback, useEffect, useRef } = React;
 
@@ -771,6 +813,8 @@ function Game() {
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(React.createElement(Game));
+const ls = document.getElementById('loading-screen');
+if (ls) ls.style.display = 'none';
   </script>
 </body>
 </html>
