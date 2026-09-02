@@ -11,30 +11,366 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet" /></noscript>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body, #root { width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; }
-    body { overscroll-behavior: none; }
-    button { font-family: inherit; }
-    ::-webkit-scrollbar { width: 4px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #d4c4a8; border-radius: 4px; }
-    #loading-screen {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      background: #F7EED8; color: #5C3D2E; font-family: sans-serif; z-index: 9999;
+    /* ═══════════════════════════════════════════════════════
+       TOKENS — 只有這裡會因螢幕尺寸而改變，JSX 不需要知道斷點
+       ═══════════════════════════════════════════════════════ */
+    :root {
+      --brown:#5C3D2E; --gold:#8B6F47; --cream:#F7EED8; --accent:#B85C38; --green:#5a8a50;
+      --ink:#7a6b5a; --muted:#9a8b7a; --faint:#b8a893; --line:#d4c4a8; --line2:#e4d8c4;
+      --paper:#fffef7; --paper2:#f5eedd;
+      --font:'Noto Sans TC','Hiragino Kaku Gothic Pro','Yu Gothic',sans-serif;
+      --tfont:'Noto Serif TC',serif;
+
+      --fs-tiny:.6rem; --fs-xs:.68rem; --fs-sm:.76rem; --fs-md:.86rem;
+      --fs-lg:1rem; --fs-xl:1.25rem; --fs-2xl:1.7rem; --fs-title:2.1rem;
+      --tag-fs:.58rem;
+
+      --sp-1:3px; --sp-2:6px; --sp-3:10px; --sp-4:14px; --sp-5:20px; --sp-6:28px;
+      --radius:9px; --radius-lg:14px;
+
+      --card-w:clamp(64px,17.5vw,84px);
+      --card-h:calc(var(--card-w) * 1.46);
+      --fan-step:9deg; --fan-drop:0px; --fan-slack:calc(var(--card-w) * .36);
+      --fan-spread:calc(var(--card-w) * .34);
+      --hand-lift:calc(var(--card-h) * .82);
+      --back-w:20px; --back-h:27px;
+
+      --t-fast:.16s; --t-mid:.28s; --t-slow:.44s;
+      --app-height:100dvh;
+      --paper-bg:
+        radial-gradient(ellipse at 15% 50%,rgba(210,180,140,.12) 0%,transparent 50%),
+        radial-gradient(ellipse at 85% 20%,rgba(180,150,120,.08) 0%,transparent 40%),
+        linear-gradient(180deg,#f7eed8 0%,#f2e4cc 40%,#ede0c8 100%);
     }
-    #loading-screen .spinner {
-      width: 40px; height: 40px; border: 3px solid #d4c4a8;
-      border-top-color: #8B6F47; border-radius: 50%;
-      animation: spin 0.8s linear infinite; margin-bottom: 16px;
+    @media (min-width:768px) {
+      :root {
+        --fs-tiny:.72rem; --fs-xs:.8rem; --fs-sm:.9rem; --fs-md:1rem;
+        --fs-lg:1.2rem; --fs-xl:1.5rem; --fs-2xl:2.2rem; --fs-title:3.2rem;
+        --tag-fs:.74rem;
+        --sp-1:4px; --sp-2:8px; --sp-3:14px; --sp-4:20px; --sp-5:28px; --sp-6:40px;
+        --card-w:clamp(70px,min(11vw,13vh),104px); --fan-step:8deg; --hand-lift:calc(var(--card-h) * .66);
+        --back-w:30px; --back-h:40px;
+        --radius:11px; --radius-lg:18px;
+      }
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #error-screen {
-      position: fixed; inset: 0; display: none; flex-direction: column;
-      align-items: center; justify-content: center;
-      background: #F7EED8; color: #5C3D2E; font-family: sans-serif;
-      text-align: center; padding: 20px; z-index: 9999;
+    @media (min-width:1180px) {
+      :root {
+        --fs-sm:.96rem; --fs-md:1.08rem; --fs-lg:1.3rem; --fs-xl:1.7rem;
+        --fs-2xl:2.5rem; --fs-title:4rem; --tag-fs:.82rem;
+        --card-w:clamp(76px,min(8vw,13.5vh),128px); --back-w:36px; --back-h:48px;
+        --sp-5:32px; --sp-6:52px;
+      }
     }
+    /* 矮螢幕（橫向手機、小筆電）壓縮，讓出餐鈕一定看得到 */
+    @media (max-height:700px) {
+      :root {
+        --card-w:clamp(54px,12vh,68px); --hand-lift:calc(var(--card-h) * .74);
+        --sp-3:7px; --sp-4:10px; --sp-5:14px; --sp-6:18px;
+        --fs-2xl:1.5rem; --fs-title:1.8rem;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       BASE
+       ═══════════════════════════════════════════════════════ */
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body, #root { width:100%; height:var(--app-height); min-height:var(--app-height); max-height:var(--app-height); overflow:hidden; }
+    body { overscroll-behavior:none; position:fixed; inset:0; touch-action:manipulation; font-family:var(--font); color:var(--brown); background:var(--cream); }
+    button, input { font-family:inherit; }
+    ::-webkit-scrollbar { width:5px; height:5px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--line); border-radius:4px; }
+
+    /* ═══════════════════════════════════════════════════════
+       PRIMITIVES
+       ═══════════════════════════════════════════════════════ */
+    .shell { background:var(--paper-bg); display:flex; flex-direction:column; height:var(--app-height); max-height:var(--app-height); overflow:hidden; position:relative; }
+    .shell--center { align-items:center; justify-content:center; }
+
+    .panel { background:linear-gradient(135deg,#fffef7,#faf5ea 50%,#f5eedd); box-shadow:1px 2px 6px rgba(92,61,46,.12); border:1.5px solid var(--line); border-radius:var(--radius); }
+
+    .btn { background:linear-gradient(135deg,var(--gold),var(--brown)); color:#fff; border:none; border-radius:var(--radius); padding:var(--sp-3) var(--sp-5); font-size:var(--fs-md); font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(92,61,46,.18); transition:transform var(--t-fast), box-shadow var(--t-fast); }
+    .btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 12px rgba(92,61,46,.24); }
+    .btn:active:not(:disabled) { transform:translateY(1px); }
+    .btn--ghost { background:transparent; color:var(--gold); border:1.5px solid var(--line); box-shadow:none; }
+    .btn--dim { background:var(--line); color:#a89880; box-shadow:none; }
+    .btn--sm { padding:var(--sp-2) var(--sp-4); font-size:var(--fs-sm); }
+    .btn--lg { padding:var(--sp-3) var(--sp-6); font-size:var(--fs-lg); border-radius:var(--radius-lg); }
+    .btn--link { background:none; border:none; box-shadow:none; color:var(--muted); font-size:var(--fs-sm); cursor:pointer; padding:var(--sp-2); }
+
+    .tag { display:inline-block; color:#fff; font-size:var(--tag-fs); padding:1px 7px; border-radius:99px; font-weight:700; line-height:1.65; white-space:nowrap; }
+    .tag--neg { background:#fff !important; border:1.5px solid currentColor; }
+    .taglist { display:flex; gap:var(--sp-1); flex-wrap:wrap; justify-content:center; }
+
+    .row { display:flex; align-items:center; gap:var(--sp-2); }
+    .col { display:flex; flex-direction:column; }
+    .lbl { font-size:var(--fs-xs); color:var(--muted); font-weight:800; }
+    .muted { color:var(--muted); }
+    .ink { color:var(--ink); }
+    .center { text-align:center; }
+    .grow { flex:1; min-width:0; }
+    .nowrap { white-space:nowrap; }
+    .scroll { overflow-y:auto; -webkit-overflow-scrolling:touch; min-height:0; }
+
+    /* ═══════════════════════════════════════════════════════
+       MENU PAGES (title / story / vs / library) — 單一結構
+       ═══════════════════════════════════════════════════════ */
+    .page {
+      flex:1; min-height:0; display:grid; gap:var(--sp-4);
+      grid-template-areas:"hero" "body" "foot";
+      grid-template-rows:auto minmax(0,1fr) auto;
+      padding:calc(var(--sp-4) + env(safe-area-inset-top,0px)) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));
+      width:100%; max-width:560px; margin:0 auto;
+    }
+    @media (min-width:768px) {
+      .page {
+        grid-template-areas:"hero body" "foot foot";
+        grid-template-columns:minmax(250px,.78fr) minmax(0,1.3fr);
+        grid-template-rows:minmax(0,1fr) auto;
+        column-gap:clamp(28px,4.5vw,80px); row-gap:var(--sp-5);
+        max-width:1400px;
+        padding:calc(var(--sp-5) + env(safe-area-inset-top,0px)) clamp(28px,4vw,64px) calc(var(--sp-5) + env(safe-area-inset-bottom,0px));
+      }
+    }
+    .page__hero { grid-area:hero; text-align:center; }
+    .page__body { grid-area:body; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:2px;
+      display:flex; flex-direction:column; justify-content:center; justify-content:safe center; }
+    .page__foot { grid-area:foot; }
+    @media (min-width:768px) { .page__hero { text-align:left; align-self:center; } }
+
+    .hero__icon { font-size:var(--fs-2xl); line-height:1; margin-bottom:var(--sp-2); }
+    .hero__eyebrow { font-size:var(--fs-tiny); letter-spacing:.26em; color:var(--muted); font-weight:800; margin-bottom:var(--sp-1); }
+    .hero__title { font-size:var(--fs-title); font-weight:900; color:var(--brown); line-height:1.1; letter-spacing:.04em; }
+    .hero__sub { font-size:var(--fs-sm); color:var(--gold); margin-top:var(--sp-1); letter-spacing:.1em; font-weight:700; }
+    @media (min-width:768px) { .hero__icon { font-size:clamp(3rem,5vw,5rem); margin-bottom:var(--sp-4); } }
+
+    .menulist { display:flex; flex-direction:column; gap:var(--sp-3); }
+    .cardgrid { display:grid; grid-template-columns:1fr; gap:var(--sp-3); }
+    @media (min-width:768px) { .cardgrid { grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); } }
+
+    .listbtn { display:flex; align-items:center; gap:var(--sp-3); text-align:left; width:100%; padding:var(--sp-3) var(--sp-4); cursor:pointer; transition:transform var(--t-fast), box-shadow var(--t-fast); }
+    .listbtn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:2px 5px 14px rgba(92,61,46,.16); }
+    .listbtn:disabled { cursor:not-allowed; opacity:.42; }
+    .listbtn.is-on { outline:3px solid var(--gold); background:var(--paper2); }
+    .listbtn__icon { font-size:var(--fs-2xl); flex-shrink:0; line-height:1; }
+    .listbtn__name { font-weight:900; font-size:var(--fs-lg); color:var(--brown); }
+    .listbtn__desc { font-size:var(--fs-xs); color:var(--ink); margin-top:2px; }
+    @media (min-width:768px) { .listbtn { padding:var(--sp-4) var(--sp-5); min-height:112px; } }
+
+    .pill { background:var(--green); color:#fff; border-radius:var(--radius); padding:3px 9px; font-size:var(--fs-tiny); font-weight:900; flex-shrink:0; }
+    .pill--gold { background:var(--gold); border-radius:50%; width:1.7em; height:1.7em; display:flex; align-items:center; justify-content:center; }
+
+    .footbar { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); flex-wrap:wrap; color:var(--muted); font-size:var(--fs-xs); }
+
+    .story { font-size:var(--fs-md); color:var(--ink); line-height:1.9; text-align:left; }
+    .story__t { font-weight:900; text-align:center; color:var(--brown); }
+
+    /* ═══════════════════════════════════════════════════════
+       PLAY SCREEN
+       ═══════════════════════════════════════════════════════ */
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:var(--sp-2); flex-shrink:0;
+      padding:calc(var(--sp-2) + env(safe-area-inset-top,0px)) var(--sp-3) var(--sp-2); border-bottom:1px dashed var(--line); }
+    .topbar__title { font-size:var(--fs-md); font-weight:900; color:var(--brown); }
+    .suddenbar { flex-shrink:0; text-align:center; font-size:var(--fs-xs); font-weight:900; color:var(--accent);
+      background:rgba(184,92,56,.1); border-bottom:1px dashed var(--line); padding:var(--sp-1) var(--sp-3); letter-spacing:.04em; }
+    .watchbox { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); padding:var(--sp-4); text-align:center; }
+
+    .play {
+      flex:1; min-height:0; overflow:hidden; display:grid; width:100%;
+      grid-template-areas:"track" "cust" "opps" "stage" "serve" "hand";
+      grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+      gap:var(--sp-2);
+      padding:var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom,0px));
+    }
+    .play__side { display:contents; }
+    .play__track { grid-area:track; }
+    .play__cust  { grid-area:cust; }
+    .play__opps  { grid-area:opps; }
+    .play__stage { grid-area:stage; min-height:0; display:flex; flex-direction:column; gap:var(--sp-2); overflow-y:auto;
+      justify-content:center; justify-content:safe center; }
+    .play__serve { grid-area:serve; flex-shrink:0; display:flex; align-items:center; gap:var(--sp-3); }
+    .play__serve .counter { flex:1; min-width:0; }
+    .play__serve .btn { flex-shrink:0; }
+    .play__hand  { grid-area:hand; }
+    @media (min-width:768px) {
+      .play {
+        grid-template-areas:"side stage" "side serve" "side hand";
+        grid-template-columns:minmax(270px,.8fr) minmax(0,1.35fr);
+        grid-template-rows:minmax(0,1fr) auto auto;
+        gap:var(--sp-4) clamp(20px,3vw,56px);
+        max-width:1680px; margin:0 auto;
+        padding:var(--sp-4) clamp(18px,2.5vw,40px) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));
+      }
+      .play__side { display:flex; flex-direction:column; gap:var(--sp-3); grid-area:side; min-height:0; overflow-y:auto; }
+      .play__stage, .play__serve, .play__hand { border-left:1px dashed var(--line); padding-left:clamp(16px,2vw,32px); }
+      .play__stage { justify-content:center; }
+    }
+
+    /* 進度條 */
+    .track { display:flex; flex-direction:column; gap:var(--sp-1); }
+    .track__row { display:flex; align-items:center; gap:var(--sp-2); transition:opacity var(--t-mid); }
+    .track__row.is-dim { opacity:.32; }
+    .track__who { font-size:var(--fs-sm); width:1.6em; text-align:center; flex-shrink:0; }
+    .track__cells { display:flex; gap:2px; }
+    .track__cell { width:clamp(15px,3.6vw,26px); height:clamp(11px,2.6vw,18px); border-radius:4px; border:1.5px solid var(--line);
+      display:flex; align-items:center; justify-content:center; font-size:var(--fs-tiny); color:#c4b498; font-weight:800; transition:all .35s; }
+    .track__cell.is-on { color:var(--brown); }
+    .track__cell.is-on.is-p { border-color:var(--green); background:#d4eacc; }
+    .track__cell.is-on.is-ai { border-color:var(--accent); background:#f0ddd4; }
+    @media (min-width:768px) { .track__cell { width:clamp(22px,2vw,36px); height:clamp(16px,1.5vw,26px); border-width:2px; } .track__cells { gap:4px; } }
+
+    /* 客人卡 */
+    .cust { padding:var(--sp-3); position:relative; display:flex; align-items:center; gap:var(--sp-3); }
+    .cust__type { position:absolute; top:-9px; right:12px; border-radius:6px; padding:1px 9px; font-size:var(--fs-tiny); font-weight:800; color:var(--brown); }
+    .cust__icon { font-size:var(--fs-2xl); flex-shrink:0; line-height:1; }
+    .cust__name { font-weight:900; font-size:var(--fs-lg); color:var(--brown); }
+    .cust__line { font-size:var(--fs-xs); color:var(--ink); font-style:italic; margin-top:1px; }
+    .cust__pref { display:flex; gap:var(--sp-1); flex-wrap:wrap; align-items:center; margin-top:var(--sp-2); }
+    .cust__sp { font-size:var(--fs-xs); color:var(--accent); margin-top:var(--sp-2); font-weight:800; white-space:pre-line; line-height:1.5; }
+    @media (min-width:768px) { .cust { padding:var(--sp-4); gap:var(--sp-4); } }
+
+    /* 對手 */
+    .opps { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+    .opp { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) var(--sp-2); }
+    .opp__name { font-size:var(--fs-xs); color:var(--muted); font-weight:800; white-space:nowrap; }
+    .opp__backs { display:flex; gap:2px; }
+    .opp__back { width:var(--back-w); height:var(--back-h); border-radius:4px; background:linear-gradient(135deg,#e4d8c4,#d4c4a8); border:1px solid #c4b498;
+      display:flex; align-items:center; justify-content:center; font-size:var(--fs-tiny); color:var(--faint); }
+    .opp__count { display:none; font-size:var(--fs-tiny); color:var(--faint); font-weight:800; }
+    @media (max-width:767px) {
+      .opps--many .opp__backs { display:none; }
+      .opps--many .opp__count { display:inline; }
+      .opps--many .opp { padding:2px var(--sp-2); }
+    }
+    @media (min-width:768px) { .opp { flex-direction:column; align-items:flex-start; gap:var(--sp-2); padding:var(--sp-2) var(--sp-3); } .opps { flex-direction:column; flex-wrap:nowrap; } }
+
+    /* 基底挑選 */
+    .picker { display:flex; flex-direction:column; gap:var(--sp-1); align-items:stretch; }
+    .picker__grp { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-2); }
+    .chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-2); }
+    .bbtn { padding:var(--sp-2) var(--sp-2); cursor:pointer; text-align:center; transition:transform var(--t-fast), outline-color var(--t-fast);
+      min-width:0; background:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+    .bbtn.is-on { outline:3px solid var(--gold); background:var(--paper2); transform:translateY(-3px); }
+    .bbtn__icon { font-size:var(--fs-lg); line-height:1.1; }
+    .bbtn__name { font-size:var(--fs-tiny); font-weight:800; color:var(--brown); }
+    .bbtn__amp { font-size:var(--fs-tiny); color:var(--accent); font-weight:700; }
+    @media (min-width:768px) {
+      .bbtn { min-width:clamp(84px,7vw,120px); padding:var(--sp-3); }
+      .chips { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    }
+    @media (min-width:1180px) {
+      .picker { flex-direction:row; justify-content:center; align-items:center; gap:var(--sp-3); }
+      .plus { display:block; }
+      .picker__grp { display:flex; gap:var(--sp-2); }
+    }
+    .plus { display:none; color:var(--line); font-weight:800; font-size:var(--fs-lg); align-self:center; text-align:center; }
+
+    /* 出餐台 */
+    .counter { padding:var(--sp-3); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); min-height:0; }
+    .counter__cup { display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-xl); line-height:1; }
+    .counter__slot { width:calc(var(--card-w) * .44); height:calc(var(--card-w) * .58); border-radius:6px; border:1.5px dashed var(--line);
+      display:flex; align-items:center; justify-content:center; font-size:var(--fs-sm); background:rgba(255,255,255,.35); }
+    .counter__slot.is-filled { border-style:solid; border-color:var(--gold); background:var(--paper); }
+    .counter__hint { font-size:var(--fs-xs); color:var(--muted); text-align:center; }
+    .counter__warn { font-size:var(--fs-xs); color:var(--accent); font-weight:800; text-align:center; }
+
+    /* ═══════════════════════════════════════════════════════
+       手牌（3D 扇形）
+       ═══════════════════════════════════════════════════════ */
+    .hand { position:relative; height:calc(var(--card-h) + var(--hand-lift) + var(--sp-3) + var(--fan-slack)); perspective:1100px; flex-shrink:0; }
+    .hand__slot { position:absolute; left:50%; bottom:var(--fan-slack); width:var(--card-w); margin-left:calc(var(--card-w) / -2);
+      transform-origin:50% 245%; transition:transform var(--t-mid) cubic-bezier(.22,.9,.3,1), opacity var(--t-mid) ease-out;
+      will-change:transform; transform-style:preserve-3d; z-index:var(--z,1); }
+    /* 有滑鼠的裝置：移過去就抬起並轉正（--off 是這張牌在扇形裡的位置，用來抵銷傾斜） */
+    @media (hover:hover) and (pointer:fine) {
+      .hand__slot:hover { z-index:90; }
+      .hand__slot:hover .icard {
+        transform:rotate(calc(var(--fan-step) * var(--off,0) * -1)) translateY(-9%) scale(1.06);
+        box-shadow:0 16px 32px rgba(92,61,46,.32); border-color:var(--gold);
+      }
+    }
+    .hand__slot.is-gone { opacity:0; pointer-events:none; }
+
+    .icard { width:100%; height:var(--card-h); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+      padding:var(--sp-2) 3px; cursor:pointer; position:relative; background:var(--paper);
+      transition:transform var(--t-fast) cubic-bezier(.22,.9,.3,1), box-shadow var(--t-fast), border-color var(--t-fast); }
+    .icard:disabled { cursor:not-allowed; opacity:.45; }
+    .icard.is-on { border-color:var(--gold); box-shadow:0 10px 22px rgba(92,61,46,.28); background:var(--paper2); }
+    .icard__icon { font-size:var(--fs-xl); line-height:1; }
+    .icard__name { font-size:var(--fs-tiny); font-weight:800; color:var(--brown); line-height:1.15; text-align:center; }
+    .icard__tags { display:flex; gap:2px; justify-content:center; flex-wrap:wrap; }
+    .icard__check { position:absolute; top:-7px; right:-7px; background:var(--gold); color:#fff; border-radius:50%;
+      width:1.5em; height:1.5em; font-size:var(--fs-xs); display:flex; align-items:center; justify-content:center; font-weight:800; }
+
+    /* ═══════════════════════════════════════════════════════
+       比牌 / 計分演出
+       ═══════════════════════════════════════════════════════ */
+    .overlay { position:fixed; inset:0; height:var(--app-height); background:rgba(92,61,46,.42); backdrop-filter:blur(3px);
+      display:flex; align-items:center; justify-content:center; z-index:50;
+      padding:calc(var(--sp-3) + env(safe-area-inset-top,0px)) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom,0px));
+      animation:fadeIn .2s ease-out; }
+    .overlay__box { width:100%; max-width:min(1180px,100%); max-height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch;
+      border-radius:var(--radius-lg); padding:var(--sp-5) var(--sp-4); text-align:center; }
+    .showdown { display:flex; flex-direction:column; gap:var(--sp-4); }
+    @media (min-width:768px) {
+      .showdown { display:grid; grid-template-columns:minmax(220px,.8fr) minmax(0,1.4fr); gap:var(--sp-5); align-items:center; text-align:left; }
+      .showdown__side { text-align:center; }
+    }
+    .cups { display:flex; gap:var(--sp-2); justify-content:center; flex-wrap:wrap; perspective:1400px; }
+    .cup { flex:1 1 var(--card-w); min-width:calc(var(--card-w) * 1.05); max-width:230px; border-radius:var(--radius); padding:var(--sp-2);
+      background:var(--cream); border:1.5px solid var(--line2); transform-origin:50% 50%; }
+    .cup.is-win-p { background:#e8f0e4; border:2.5px solid #9ab893; }
+    .cup.is-win-ai { background:#f0e8e4; border:2.5px solid #b8a093; }
+    .cup__who { font-size:var(--fs-xs); font-weight:900; color:var(--brown); }
+    .cup__icon { font-size:var(--fs-lg); }
+    .cup__recipe { font-size:var(--fs-tiny); color:var(--muted); margin:var(--sp-1) 0; }
+    .cup__total { font-size:var(--fs-2xl); font-weight:900; color:var(--brown); line-height:1.1; }
+    .cup__total.is-p { color:var(--green); } .cup__total.is-ai { color:var(--accent); }
+    .cup__ings { display:flex; gap:2px; justify-content:center; flex-wrap:wrap; margin-bottom:var(--sp-1); }
+    .cup__ing { font-size:var(--fs-sm); }
+    .brk { font-size:var(--fs-tiny); color:var(--ink); line-height:1.7; min-height:1.7em; }
+    .brk__i { display:inline-block; animation:popIn .26s backwards; animation-delay:calc(var(--i,0) * 90ms); }
+    .brk--ko { font-weight:800; color:var(--accent); font-size:var(--fs-xs); }
+    .flip { animation:flipIn .42s cubic-bezier(.2,.75,.3,1) backwards; animation-delay:calc(var(--i,0) * 130ms); }
+    .rise { animation:riseIn .34s ease-out backwards; }
+    .skiphint { font-size:var(--fs-tiny); color:var(--faint); margin-top:var(--sp-2); }
+
+    @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+    @keyframes flipIn { from { transform:rotateY(-96deg); opacity:0 } to { transform:none; opacity:1 } }
+    @keyframes popIn { from { transform:translateY(5px) scale(.9); opacity:0 } to { transform:none; opacity:1 } }
+    @keyframes riseIn { from { transform:translateY(12px); opacity:0 } to { transform:none; opacity:1 } }
+    @keyframes spin { to { transform:rotate(360deg) } }
+
+    /* ═══════════════════════════════════════════════════════
+       COMPACT — 矮螢幕的元件覆寫（必須放在元件規則之後才會生效）
+       ═══════════════════════════════════════════════════════ */
+    @media (max-height:700px) {
+      /* 空間不夠時捨棄與手牌重複的資訊：選了什麼基底看挑選區外框、
+         選了哪幾張食材看手牌抬起的卡，出餐台只留風味預覽 */
+      .counter__cup { display:none; }
+      .counter { padding:var(--sp-2); gap:var(--sp-1); }
+      .bbtn { padding:2px var(--sp-1); gap:0; }
+      .bbtn__icon { font-size:var(--fs-md); }
+      .bbtn__amp { display:none; }
+      .picker__lbl { display:none; }
+      .cust__sp { margin-top:var(--sp-1); }
+      .cust { padding:var(--sp-2); }
+      /* 4 人局的進度條有四排，矮螢幕要壓緊一點 */
+      .track { gap:1px; }
+      .track__cell { height:clamp(9px,2.2vw,15px); }
+      .track__who { font-size:var(--fs-tiny); }
+    }
+
+    /* boot */
+    #loading-screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      background:#F7EED8; color:#5C3D2E; font-family:sans-serif; z-index:9999; }
+    #loading-screen .spinner { width:40px; height:40px; border:3px solid #d4c4a8; border-top-color:#8B6F47; border-radius:50%;
+      animation:spin .8s linear infinite; margin-bottom:16px; }
+    #error-screen { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+      background:#F7EED8; color:#5C3D2E; font-family:sans-serif; text-align:center; padding:20px; z-index:9999; }
   </style>
 </head>
 <body>
@@ -63,15 +399,50 @@
       }
     }, 8000);
   </script>
+  <script>
+    function syncAppHeight() {
+      var vv = window.visualViewport;
+      var h = vv && vv.height ? vv.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', Math.max(320, Math.floor(h)) + 'px');
+    }
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight, { passive: true });
+    window.addEventListener('orientationchange', function() { setTimeout(syncAppHeight, 250); }, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncAppHeight, { passive: true });
+    }
+    // resize 事件偶爾不會送達（例如分割視窗、瀏覽器工具列收合），用 ResizeObserver 兜底
+    if (window.ResizeObserver) {
+      var probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;z-index:-1';
+      document.body.appendChild(probe);
+      new ResizeObserver(syncAppHeight).observe(probe);
+    }
+    window.addEventListener('pageshow', syncAppHeight);
+    window.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+    window.addEventListener('keydown', function(e) {
+      var key = (e.key || '').toUpperCase();
+      var mod = e.ctrlKey || e.metaKey;
+      var blocked = e.key === 'F12' ||
+        (mod && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
+        (mod && key === 'U');
+      if (blocked) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin onerror="handleScriptError('react')"></script>
   <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin onerror="handleScriptError('react-dom')"></script>
   <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js" onerror="handleScriptError('babel')"></script>
   <script type="text/babel">
-const { useState, useCallback, useEffect, useRef } = React;
+const { useState, useCallback, useEffect, useRef, useMemo } = React;
 
 
 /* ═══════════════════════════════════════════════════════════
-   最強咖啡師 — THE STRONGEST BARISTA v5
+   最強咖啡師 — THE STRONGEST BARISTA v6
    Story Mode · VS Mode · Persistent Save · Encrypted Stories
    ═══════════════════════════════════════════════════════════ */
 
@@ -94,27 +465,38 @@ _S[1]=["gf70qNvsS2yh57mKv7yA++OoxuGl3sW6ut/diOim6Ou54OGD6M/W0Y3c4OqT9tSG3eut/KuA
 _S[2]=["gfjPp97op/7aVTiIrZGCwter8vOl3c+6lsbakuWk7NC728GP7sfd077RwfySzdCL5+ejzKaLiY+A+dqowvKp5sS6isTVruCkwOu73t2D2NXV9bbR7uiRx9SAweRPuK7w1KjMqd3ksN/Ngdrs19iv0fbNk/byhdz3o8ibioKFgsLEqNbdpMLst7P12rX+rsvCufX9gN3w18qL0N3entf1hN7Do9ySip+kgdrpq9HYpN/uuo323YjoqNfIu93+g9n31Pao0NzLn8/wi+vapt+wZTjS7cGT9fqH+uyjxqiIqLCHwfup/9en/cy8suLdiOhzT39vhsTuosuti4urjcD5quHlpN/uuo323YjopPrauunogcLA1Mqf1+TDfavIzKPm472yydex0qTY6Lr72on509bWrdLW05P134r72qD6j4qLn4H+7qnF56Lmx1U4iKeWg+roqMrXp//fuoLe17vOpcnIu9nHgv3f1tK/3Nv2n/nwhNvirMK6hp+2RKP32r3j1Uajx52HsrWDyc2p19mu2sm6nOzVruCkyM22wtmC/MDV35PR8u+T9tKKwOiq46iJsYeBx/qryf6l3sW4kPjXpdek7sK52u6Fxd3U56PT2/qez9GFyO2g54GAjriCzf6p2sSm+eC5sc/XmfSm7cq2wN6O6MPd077T4e+T9NmH+eai/aWImZuA+f2r0dii5se7ifnXovmlzci62v+Dyvzd077R/MeT9NmGzsWj75GAjriM692n3cCk9/a2s/zXpuip98+73/WBwPHV9bbd5sWR1vCH+euh57KJmpeL/fuq5+6o58u9ssnQtMKmycC68vKJ+dPW1q3S3/6f+OyAweRPVdrvs9Ps+5DG5YbR96PXo4qypY3f16blz6TYybCO49aK26f55rbiz4DZ99v5st3/457Y1IDB5E+3suPXkMOo4c629N2C/dXV9bbd5uKSxuSM/eqh5KSIqLCM+9yr4tKl39q2qMfWje+n4u267fqFxd04ioijgcTQq+/SpOnvurvG1ozvp//fuuPQg8D21tWI29jNnszbhd3vo8awhqKsjPTHq9T2pvzBt7Pd26vXovfMVWmn7tS5ocnapfOn1sK6ztGJ+dPX7oXR5faQ0NuH++Ciw46Jq7aN0e9uvePVhMXLEoq/tY366arn7qTu9bCO49qD+ajs7Lb03YP/yNX1ttL9w57YzIrD4qzKhYqjlofB9US35PKA0+MAVwMEi/37quT1ps3cuq7H16TDp93htuHij8fV3dO+3MrLksnlh/vgrN2Rir2EgfjEqMLcqP3+t7fJ3Yj/p/7Fue/Gg9n31te43fnjkfXOh//grOSsiryPi/37qNjqqc/3uq7H1ajvpNf/uvLLg9X40e+w0uzQktL3hcLVquO+ir25guzUqO3xpd3FtojT17vLpM73sN/NjuPe1te/0er6kdvrhv/qoN+7ioifg9vzq+XIpMvdupfS1o7iovfMVWmny+a5iPnXtv2o4cW67OKB39vU9rDR5NiY8tOH+vCg0omKt7yM692m9tKl3MO8su04PofB+6jG4an3zLCO49aP7qfu1Lrs7oL++tv4rtHe1pP02YDB5Kbfv2XRtOik4OGw396DyvDU953W5OeVzvmAwetPvLLj1o/upNPnuvvaifnT1Oi73M3zk/bShd3lo8O7i4iOgP/xquXloubHvLLiOD6A+uGr7+yp5/e6ptfWjuKk+Ou8482B3OLXy67b2M2f6fyK2MKm37+KjLiL/fun3cCk3/a5r9DXhNWk+9i73t2DwNbb1KzS0smS6u6AweRPtqn51bDSp//fuf/Ij/7B1eOE3NXqmPLTh/zgp9+UjbKSVnlGfrn77oHr/tX/tNHVwZDU24vA0aDMk4COuID64ab1yafU17mu5t2I6Kj17brT8IDC1trGgNDczJHS3IXd76HltIqik4v96ERVhdfao8edibqlgsv9q+X0qPvnuabZ1L/apNLzsN/Ng8PS1cSr0fjplM7ThOHSo8S7jLK5jdf3q9burtrJuYj517b9qcDRbVtwVqzeoYq6kYfB9US249iB7fHU7LfS18CT9vmH+eui4qeHlL+L/fun3/mk3v22sdLUrMuo9t266+SD+9Pd077Q39eR0tyFxMSj2pCKjLSC2+Cr6NSp0/W6vNTdiP+m8/i3482C/tXU9qjQ39eT9vmF8/Sjw7uKsbuB+MSr59uo5Oa5mszdiOik+MO649OB2dTW1bTT+MqS+fmF19+q476KtLmB2umn/86u2sm6p+DRtOZLfa3f76TL7Lqf/92I6KnRz7rzwo/+wdfBh9HA3ZLZ0Yz9+abfv2XRtOik2fu94+eExfnXwYfRwN2Y8sCAwetPvLLj16PLrsvCuu36gvvg1+eb0d7WmPLThs7ro/KRhpKyjPbYrd/houbIVTiHmJ6D/MCh4+9zXnRv1tGN3ebAntjUhezDoeOijLK2bkuVzvmBwcCh5KSJnbuC7danxMGo8M65q+3diOhhns3ih/nro8Oxioy0gfbRp93ppvzBuaTW16T1qcL+sN/Nj8XG1/yY3Mfgnu7Zi/bJoeW0gI6rbqXPw7biz4DNztvtttL87pL+0IXsw63orYuIsoD5/avR2KLmx1U4gI6+bkuT8NmGydah4Y2Kup2B++Ch4++l3sW2q8zVttyo7NC848CP0sPU8oPT4e+Uzt6Lw++s+reGkpmD2/On+fqk9/a5oN3bqcap98K73ceFxd04hqmig8XBpvXJp/rFt43+1a3Ypc3IutTkjvbY3dO+0NnHnszbhdnJrdyPiK61gcjwqcPipPbisI7j17vpp9rtu9regv3S18uY3cDSlM7daafw+bmqwNS89af88bvZx4/84tvMndH42ZLc04Xr3qP1noe+gov97avx6qTI37io69uX2anB/bzjwIHZ3tvjkNP+xZD724bR7qbfsGU40drEk/XJhcrZoeW0ia+FjOTIpurTqOfLu4zp1a7gp+7MuuPYifnT1Oej0vPokv7uhOr/oMOaiaaCjcv3q9DTpO/IvLLtOD6Hwfuo1/Kl2MO7iffXpMOuy8+848xsT7m6/tqc/KTJ2bDfzVR9bgKKt4KB7tGrw8uo5ty5nNrUreao4d2w382D/efX14rT5vuRxs6Gwfeg54SLjLKB78Kr+/+i5se4u9bXvMGn7+G569BGquO+i4migt3+qMbhpObcua7s15D+pM/4u93+gdDp3dO+3MrSkcbOhdbPoee4hrSmgP/xqcXnp//HurL216TnovfMVYXJ96HmrYeUjoH/4Kff+qfI8Lmr7dui96bP87n77o//5NXqm9Hs8ZP1yYz96qPDu4aJqoD5+qv63qfiyrmy8tG05kuRx9+H+sOj16OJsYeNwe6o88Kn7tS3meTXmsauy8K73ceD5e7VwqbQ39eQ1NuFwM+j3LeMsrZuS5LB9YXZyaL+noqLl43D86jt8af3/bq6392I6KXM2Lj5xYDM1NfYgNPS0pLwwYXW56HjioayhoD/8aHj76Tf+7ms9dWVyKTO7bzjzYPQ9df4oNfkzJP234vA1KrjvoeiiYHd36jW+6b94buK5dG05kt9rd/vc150b93Ts9Ls0JL+7of74KPXo42ykobB0a3f7kuFxdPU953R88+Y8sCKw8Wh57mJnpWM7+Sq4sOi5se8suI4PoHZ7KzfxaPm47mS1tSoyKfF3Lr/6Y7E4tTno9P+xZ/n7obZ/arjs2XUvPWk79G38taD3evd077S7sue1emKzcSg07eJpoKB2umr0dii5sdtCl4C0e3GkcD6isDorf25ip+kgP/Iq+HjqPDFupb52oHUrsvCutnWg9b+1/Oa0drNntP9htfsoeW0h7OGh8H7q/v5qcrYubHP25XDovfDsN/NjsXT1Oej0evrn83ihvHprd6Aiqq0gdPips70qdHaurXV17rfovfMVWmu2s9VOIqIo4Hl4ajD6qTa8Lan2NSQ4a7LwrfU3oHl69T0u93m4pLy6ob2yKHnv4qWrofB9US6/tGC/dTX4YnT/sWR192Gwf+q476Kg7WMw9ao2/yk7vW7iu/brcenwfK5586J+dPW0rTS7NCf6OWG//Gs3baKvZuA+tKt3+FLg/vB1tG00ezxlM7ThOHSo8S7jLK5gPrSq+HvpNb0uKvT1bvarsvUu9vMgdr62+6h0+b7k/XfivvaquO+irSYgeXeqcXnpMnXurTY14Tpp//fu93Hju/119Gs0NzMkdbwhtTprP6+T9C08KP32n+Gzuut376JqpuDx8apxeen+/S3l9DUqOep2d2569CC/dLa56DS+MyUzt1pS1R9bgKKr6SA+fyr4e+u2sm6jPHalu+k2t63wOCAzuDX6IjR4eiR5vyF3Net+o2MsrZupc/Ou9j8gN3w1Oej0+LekczWh/nrrN68iKiwjdrdpvnopMLiuJTgEtbk1ZXOy0Om+eC5sc/XmfSm7cq5/8GAwcTd077c396f9cCE2+Ki7J6IqJqM4tanwsGk6sC3o/jbr86mxNuw382B5+XXwJTT2s+S3+yAweSg0JSLirSBwfyr1uSn/uq6guDXg8Oi98+418SOzO3V9bbT/9OS48+M/eqt376JuqWB/+mow8mpwM62s+HRtOZLfa3f76XYw7CO49u0/aT3xbjW54L4/9HvsNfkzJP1yYXL7KzEmIeUv4Hl0Kn57Kjn27iHydS89aL3zFWAweqj84qAjquBztiox8yj5uO9ssnRtOlLlM7Thsj9o9a/iYCmjO/kquLDpd3dtr7N3YjopMf/uPb3gvjD2syu0eDelM7dgMHrT1XU56PS6uSez9GM/eqgx7KKoKGHwfun3/qnxvy5rsPUrMuk8ue6+N+C/9TX/5XX5MyY8tOH/OCs3baJqpuCy/2r8eCn8vu6ut/asvmlz8Sw39qBwenX0b7S7NCQ0tSL0PGh5KSJu7+A+f2pxeeo5Oa4qf3diOik4sG848NsT7yy4wAMVXGY8tOKw8Wjx52LibSN+8urzsGu2tq8suI41+TNJycxDK7aybeF8NuvzqnRxbrH5oHj0NfYnNDczJLqxYDB5Kbfv2XRtOik+OG5++6C+P/W17/S5NSSyOiG1uiq462IvYqB3d+s38Wj5uO6vcDUrMulzcK5/8mD1P3R77DX5Mx9rd/vpP7esI7j1ajvpP/+utPwgMbs1/+x1+TDlM7Sh/rwrd6Bi4iygPn8pt3KoubHVTiJuqWCyvGnyeioxeq4gd/VruCk+8u3wNyD1/PW1bTQ3MGSwfyM/eqixJ2Ho6ONw9Sr7+ym/de8su040NzLntP9hszWrc6liouKjeDxq8PwpPrWuKjr14PDpPLFuunagdXc3dO+0ejEn+3CisPio9OIir2bgsXsoePvqdHatqnF2pLvpNPpuMXOg+vT1+qa0NzMk/bfhenFosW2hpCcguHLrd/hS2ym376LirmD3tKn3vCpxeS2r83diOio4vm72MGP/+PUx5HRydGS3/2M/fmm379lONDf15H8zYXd76L0uYq/h4Ha6ajY6q7aybq9xdSsy6XKwLbD7In509bTitHj+5HF2IXN4a3jp4eOoYLQz6fe7ab917avzdG05kt9rd/vpd7Fur3M1ozkpPfFuPnFg/L41+q50e7aksjvivr4pt+wjLK5gPrhqO3qqN3dt7vA1o3hrsvCuuzJgMv62v6l3M7rlM7daaLmybq32debwq7Lwrr/6YHRwNfmv9bk55XO+YXJ96PDu4qyv4HkxKva8aLmx7qX1tSo5KTh0rnO4IPV3Nvvq9HkypTO3YDB609V1Oej0fbtn9/IiuLJouyCiKiwgdnDoePvqMbWuavt17X4pc3Iu9vKgvvZ0e+wPm6k+dG73ceC/snU87vRwfKSy82G1Oyn35SNspJup//fu9regN3w1cOe0NzBkeL+i8DboeSkib2kjPTAptjJpNH0uKjr1o7vovfMVWmk3/a6itfWj/Klyci62daO5v7d077Q3MyR1vCG3c6iw7mKkoWB0P2o1/Wn/uq6i8TXi/2uy8K60/CA3fDa2K3T+N6R0veG5c2g9pSHmrqM6uGp2Pyo5864qOvWju+n9Muw382DxOnV54zd8sqS9+GGzsOi0ZuInqWHwfWr0tOp1+S3kc7VruClzNi728GB3uvU953d5uKR5vxDo+bRvbL7EtPK4JDe2Ybw5qLFtouIjoHZ7KHj76Tn37uI5Nqe6abr0bDfzYL42dXXj9Hc95/fyIv986zztIiosIPt5qvx2qLmx1U4ir2bjdzXoePvpOv+ur3n27X9qPbuvOPDbE+7ifnbtu6p3eS24cuA18rb+bnQ3seSwtqL4vuq476JvLSM9MCmzOiky9W8su04PofB+6v62qfJyrmeztS996jhxbj404Poz9X1ttL9w5LOxoz96q35s4mqm4Pd/KvX06nF5LavzdSo7ajWyLn73oDdwNfSkNPvwZDU24HBwKfflIqChYLd9Kf0+6nuzbqM+NaM6aTJ2bvZx4XF3drFmN3m4pHW8Ib43qzeuYmqq4fB9a3f7ktso9ejio25gPn6quLsp+jntpLC27XqpPn1uP/KhcXdOIippoHs56b8wqfo17ej+NeN2qjWyLrTzoP10NX1ttfkwJLSzIX62KPkjIiosIH20Kva6KTs3rii7N2I/6n3wrfE047V4trMk9vYzZHS1org4KDikIi5tIHMzKrn7qXexbmazNG05kt9qMfMp/7auarw1a7gpMrsuOjBhcXdOF0KBVSm68W3xcqPx/zbzrTS/N6R1sCE2+KjxrCKsq2L/fuo7eqo3d27iOnWjOSm6eK848NsT7yy49eS5qfp0rrG+IDM4dfngtHd+Z7P1IXZ+aLFtoebhYbB0azfxaLmyLuJ+de77Kjhxbrs4oL/2d3Tvt3k2JHi/obZ0q34oIqPuoD78arn46Xezryy7dG06KXPzrrN24DZ3NvLh9PR55HGzobR5arjvoeYnoLZ2Kb54qLmy7m45deN3Kj2xbrrx4Hw+dXnitPs+ZTO0IHBwKfflIiuq4LZ2Kvd2KTL7Lqf/9G05qL3w1VppuLzuozj1o/ypuPmuPjTg+jP2syT3f3FkNTbhvHpoNC7ip+ki/37qNXpqOTmtpPp1Kz7p+/Rue/Qgv/Z2tqF0NrHmPLThsfrrN6sirqEgsnmp8LBpO/IvLLtOD6Hwfuq4eWu2sm2svbXtO+mwui73uGFxd3R778+h8H7p9/6o+bjvbLJ0bTpS5TO04b43qzeuYmqq4fB9a3f7kuFxdPX4J3S/O6Y8tOKwf+h57+JqpuB8Nuoyd+l2+W4qOvXo+qj9+i94+eFxdI4ZdaP8qXPw7r4347s7t3TvtHizJHE1YrDxaDvvYq9vYH/96vW7qjmxLuI6daM5KjM0Lzjw2yj16OLi6uNwdSm3tGo59a3nvLdiOin/cS24eKA3cDU963S8P+ezu2G2dKt/JOMsrZuS5L5+IbE7aDVqYiosILvy6va66bEy7ak5N2I6Kbz+LrdzYDd8NfpgtLS/ZDU24DB56Pko4mJpYPb86f5+qnrzLapxdWH8aL3zLbh4oHRw9f+gdH46Z/G04bx8KDTpIakv4v9+6rn46Tp5rqC3tSG9qXNyLzjw2xPvLLj1LTqqM3yucviifnA0e+/BlxwR6nLy6fvzrm50NaO4qXPzrbCx4PZzNX1ttLw/57O7YbZ0q38k4yytm6i98K6xvyD1dzd07PSy9WRzeyGwumh55+IjLqB0MSr+/ml3MOwju7RtOlLlM7ThtbJpt+wjLK5gPrhp+T9qN3btpLC0bTmovfCt+PNgv3L1tey0evik/bfhsHtquO+i4q5gt30q+PnpNjSurrf2q3xqPTzufvuhcXd0e+/Pm6k4OGw382B5+XXwJTS/O6S6+KF3Net+o2MsrZupPLnuuPKgv/l19+D3eTYkeb8h/nmrP60ibyRgPn3p/7lpPr1uqLs3Yjopuz6uuvxgd7N18Ki3MfgkdLfhv/qoeeyhpOygdH0q/HvpvzBuavt17T9rsvCuevQg8XO1fO50fTQkOflhOjcosW2iIaxjMjFqcTxpMvVsI7j17vspOfCufrDgM/z28+f0/jKk/TZhvHro8mLi4q0g93Lrd/hS2yj16OInqWA+/Gt3+FLVH1uAouLq4z26KbO9Kna0LeO+tWY9aXNyLzjw2xPurTi1onqqNfjuP/Kgv/Z1fO529jNn8jCh/nsrN2RiKmmjcPzqO3xp+3DtqTk1a7gqOzkt8XKg+H41cm91+TDfajW8Kjwzrq+6tqX+a7LwrfA4I/Y/dT3ndHh6J7v2UOj5tG9svsS0/38kNfihNvipt+ziq6ngvrIqcXnrtrJtojU1YfIpu3gu9vLj8fb1N2M3PXWn9jbi9fioeeyioOQg/P+rd/hS2ym376Ih5KA/Net3+Gi5si5uv7Uv9upwvm65veC/fLW17LdxceY8tOKwPig14KLiaKN3NWr1u6u2sm4nv7apfOp3eS848Nspt++iqWbi/3ord/uS4XF09bSkt3kwJP02Yb43qzeuYmqq4P00ajX8q7aybawzNu0/aT3xb3j54TF+dffg9PK1pHW8Iba+KL5nIqpvYv99q3f7ktsoeSkiK6/jNDgqNfyp+/Ou4rl27bHqNbItvjrjuPU18uV08LOmPLThcXFoeW0i4q/i/3sqdvVpNjJubzK27XqpPn1sN/NjvnK1/2e0NzBksH8gMHkT1XR777RwfyS3tyAweSm37+LiaKM692t3+FLhcXT19+/0fTmmPLThN7Do9ySip+kgs/fpsnFpvzBsI7j1I7ypc/Duf/Cj8nw3dOz1+TMfUS569CC/MDX/Z7Q3seT9t+GzsWt2JiKhYWNw9Sn/uWi5se3kc7bqcam7cq2+OuB9srW1q3S/O6e6MaLzO+g0JGKo4dEo/favePVRqDNvoq7r4LI+m4PCi8JZbio69aM6aXPzrnL4on509bStNH0zZHm/IT/6KDOgYyytm5LlM7TisPFoee5iZ6Vgsnmqub8qdTyf2IGXFuHwfWt3+6n7tS5uOXXuOGp1NO419iAytbU56LQ3MGS0seM/eqh562GsoaC1van3emm/MG6rOzXqNqn1viw382BwenX0b7R2t+f7NSG7Pat/JOJuYuBxs2n3cCm9fO5mNfUnsip+/iw382A1u/b+bnc98qS48+G1/uh57KKvZeHwfVEvOPNg9Lw3dO+0NzKkeL+h/nmreqFiqK3h8H1rd/uc150b9TluNPN+5DVzYbs9qLJuIqXiYv9+6rm/KXe2ruI6du01qT59bzjw2xPu4n516/6pP/+tvb2gOHa1te429jNkvDBhuXBrf6RireTjOP8qM7bpOH/uLf21a/2rsvCuen8g8Ll1tey0sT4ksHjht3OoMeGhrC+i/37q9nuqN3bu4rl1bXPovfMVYTE/6zDlYqunIz22KnY66b8wbq35tqXxabO0LvZx4L939fzutvYzZLI0oXExKPakImnl43X/K3f4Utso9ejiK6/jNDgquT1p+z4uLf21a7gp9/tus7RifnT19CP0+D3k/Lnhsbco9a5jLK2bkuUztOFy9ui2quIrquD2/On3cCo3Pm5rubagsek4MCw396Azc7W1q3S5/KVzvmBwcCm379lONDf15HE1YTE/63jp4eOoYLN3afJ6K7aybqz29u16qjX47j/yoDNztHvsD5uovfCvePnhMX518qP0fHnmPLTitftotGbiJ6lg9vzq8rFrtrEvLLi1Lz1ps/guvjfgMzU3dO+0eLMktjCh/vgoNCRiZiMguvbptPVoubHVdHvvtHz7pjy04XL26Laq4uKuYHA0qvl1K7aybqC3tSsy6fv4bnr0YP869X1ttDZ4Zjy04f4+aHnv4q1soPjx63f4aLmyFXR777R68mT8NmH++Cq47OLibSN+8un3N6n/uq8suHUvPWlz8O67O6C/vrR773W5OeVzvmAwetPVdbUpNLW05HS1oba+KDHhoCOuIHO3ajHzKT21buI6de7x6by17zjw2xPu4zQ17zNpM3ZuurMgd/b1ei60u7Lksv2h/vcosW2io+FgeznqNTqqPPyvLLtONLs0JHE7of86aP1iomYmIzNwaHj76Xd07qW0dql86by17DfzYPA9tfvudDe+5L+7orB/6P3kYuKkoLP5avC86n30ryy7Tg+jcHuqPfApvzBuavt17Hto/fovePngvzA1te/3ejulM7daUuJ+dXd07jb2Ms="].join("");
 _S[3]=["gf/7pvf7S2yt86+HnqmB0fOq4u6n9OC4m9Xbte6m+ee249iDxdTb7rjS7POY8t5pqcDEuarA1ajvpP/+tuPYgerY2se40uXukNTbi+jXquO+hrCXgfHGqNjqqc/3u4nM2pXMrsvUu97hgd/b1Pq30N7Kkeb+hv3poOiAiISngcTfp9zLqObftrPh3Yn6S32n3/qnzua4qOvandWuy8K24eKD9e7awaHS7NCQ1+OL4M6h5amHmoWCxeim9+Ok9uK8su04Pm6k8vi6zOeD2ffX85rRy+qUztWExP+i3pmMsr+D8syr1/Sl3eC6u+LdiOikx/+5/8iC/d/a7ZPS5/KfyfWG9teg1KeJu7+BwO2o/u+l3s+2s+XUvNam7cq6x+OAxuzR77A+gPn6p97tpP3luLDV16Tgpt/guu3eg97/3dO+0u3Bk/X6i+nuosqZirqEgt33q+HvpOnvt7HS1KfVpsrgvOPDbE+5gP3Ut9ek//64+cWA3fDd077R7dqS6+KG3c6m37iIkoCC2v6t3+hiVnK4qOvUreak99ew382A0NrW1bnR7dqS6+KF3e+h57KKgruC78Kox8ypyt66ut/RtOik9tS5ws2PxNXV9bbc2/af+fCK3O6s8rCMsrmL/fur0Mmk6eq5sfPbtsek98W2/smP6N3W15TQ3MyS0veG18ig2rGKuLOC5vyo3/6l3867isLRtOan4fK5++6Azc7U7IHc9daY8sWL5+eh57+HlLWA+Mmm2+Wk59+6suTXhOuo9sS56/OJ+dPa6IHR1NCf4MyL7+at37eLi6uN6uOn9vSk7vWwjuPUreap5se6xviDxc7X9KnQ3vuS0veE1NCjxqiIqLCC6fWm6cCk9+ewjvA4PofB+6jD46Ta8rqg+dehxaTP5bzjzI/FxtvuuNLs85HS84v7zarjvoq3goHu0arm/Kf+6rm+1deM3KnRxbj5xYDk09vuuN3F35LQ1EOj5tG9svsS0u3SksnlhO3AoM+6h5S1gvD1qcXnpu/JsI7j1a/FpPjht+D8gMHX2t2O3NvQkMfTitzErfmziYO2gsX/q/rertreuYD91KjtqPbAu9j8juHY2/Su0/7Fn+jQhsjhquO+i4urgvPlqMPqqOfLupb126jkqdHPuubJgv/Z2siR0/7Fn/3Yi+nsquO+ibW9jOjFqfH0p/7qupzW1Kz3pc/EuerKj8f81cec1+TDmPLXhNX8rdiBi4q5g938qf/Xp/3MuKjr1KHhpc3Fu9rejsbi1eGb29jNkNLAhNvipt+wgI69bkuR0t+L/vej16OKrpyCwsSh4++k4/O6ncnas86kwP+34PyO8O/X54Ld5Nif7f6H+Pmh57+KnI2C2eSt3+FLg/vB1Oah3fLKntXki8TAoPCZhomqgPr3p+XfrtrJurrf1bvapNjouPfegPHk2syT3PT8nuPbht3WrMKQioK5jMbdq+jSpvzBupbe1KHzpOXCutzCj+jL3dOp0eLMksbvh/nmo/KXiZ+Rge7cquXlpNjNupb12p3Vp+LLu9nKifnT1tat0cvqkuDTh/vgo8OeiJ2zgdP7q+HvpOT2vbLJ0LTCqPXtt8XAgv3S2smz29jNksjShtnxrfaUipaugcDtp+T9pd3FtojT16XGrsvRVWmn8Pm5qsDdiOik/sO2+uKD6M/V9bbS+9GSztSF2Pyh57iAjriCyear79Kn7fq3h9jVmeKp39a5/+2Fxd3U+JDT4PeezvwTLQc8M1scRt3n/JLPxYf74Krjvoawl4zn9qrn7qnAxLebydqdwqbrxX+BwfKn36ZP2pzJqd/GuNPgg9Px1fW20sXNns/VjP35rd++iKacgPvxq9rKp//fuavt26L3rsvCuevQg/Xu2sef3MzJkuviisDso9eAh5S7gcjwq83vpOvkuLvj3Yj/pP7nu9vKgd/b1ce50djOns33h/rbquO+iruzgdrXqd3Zp+7UuK7w16jMpc/DusfrgMLd2sef3MzJn+rYitr6osW2iJq/gf34oePvp+/Fu4nK1o37p/zSt8vWgv/ZcybXjc+kyNe73O+A6PzVx7nR2M6Q7OOAweRPVdTzstHazZHN7Iv2+aD7lYqcgozr3anF56f+6rCO9TjcwsCR1vCH+eugya6Jn5WNwe6r3+io58+5ut3diOio9e2569CPx9vU953czuufz+2Fy9ej8rtP0LTwo/faf4TUxKL0rYayrYLg+6fe6aXf2rq9xdSsy6jww7js/4DQ2tbVudP+xZ7N94f626rjvoe1noH2xqjt8af6zLay9tSi3ajq7Lj5xYHzzNvGpdvYzZ7P1YXJ1K35vYq7s4HT+6vm0KnH5LmyyNaM7q7Lwrrs7o7G4tvtttHT7571wYXF6aPfr4yytm6p0c+5++6D08PUwpPd5NiSztSKwOyj14CIqLCM6Mah4++pzc63nPzUvPWp3eS34vOO6cLaw6/b2MCezsaKwOyj14CLi6uC3f6r7+6n7vW5ms7XiOuuy8K67O6C/vraxpTczeeRws6Fydaiw7mAjriCyeep3dmmxvG5qebVruCi98K5/8GD+ejX/aTR8eCS9vSAweuq47OAjryL/eih4+pLbKHmrYiXqYHR86ri7qnIxbey6tuU4qTIzbDfzY/ux9rnutvYwH1EtvPZjsTtOFwcBlRzQUQ="].join("");
 
-// ─── STORAGE (Cookie-based) ──────────────────────────────
+// ─── STORAGE (localStorage + legacy cookie) ──────────────
 const SKEY = "cafe-dawn-progress";
+const DEFAULT_SAVE = { unlocked: [false, false, false, false], anim: "full" };
 function getLegacyCookie(name) {
   const pattern = new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '=([^;]*)');
   const v = document.cookie.match(pattern);
   return v ? decodeURIComponent(v[1]) : null;
 }
+// 舊存檔只有 { unlocked }，必須沿用，不能讓既有玩家掉進度
+function normSave(o) {
+  if (!o || typeof o !== "object") return { ...DEFAULT_SAVE, unlocked: [...DEFAULT_SAVE.unlocked] };
+  const unlocked = Array.isArray(o.unlocked) ? [0, 1, 2, 3].map(i => !!o.unlocked[i]) : [...DEFAULT_SAVE.unlocked];
+  const anim = ["full", "fast", "off"].includes(o.anim) ? o.anim : null;
+  return { unlocked, anim };
+}
 async function loadSave() {
   try {
     const raw = localStorage.getItem(SKEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return normSave(JSON.parse(raw));
     const legacy = getLegacyCookie(SKEY);
     if (!legacy) return null;
     localStorage.setItem(SKEY, legacy);
-    return JSON.parse(legacy);
+    return normSave(JSON.parse(legacy));
   } catch { return null; }
 }
 async function writeSave(data) {
   try { localStorage.setItem(SKEY, JSON.stringify(data)); } catch (e) { console.error("save err", e); }
 }
-const DEFAULT_SAVE = { unlocked: [false, false, false, false] };
+
+/* ═════════════════ LOGIC-START ═════════════════
+   以下到 LOGIC-END 之間不含 JSX，可直接抽出用 node 跑規則檢查
+   ═════════════════════════════════════════════ */
 
 // ─── DATA ────────────────────────────────────────────────
 const TC = { 苦:"#5C3D2E", 甜:"#D4874E", 酸:"#C4A35A", 滑:"#B8A893", 香:"#8B6F47", 花:"#C4889A", 濃:"#7A6050", 熱:"#B85C38", 暖:"#D4A574", 冷:"#7AA8B8", 酒:"#8B4050" };
@@ -153,7 +535,14 @@ const INGS = [
 ];
 
 function ct(a, v) { return a.filter(x => x === v).length; }
+function uniqN(a) { return new Set(a).size; }
+function counts(a) { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); return c; }
 
+/* 特殊能力用語（描述與程式一致）
+   ・食材 N 張 = 打出的食材卡數（m.n）
+   ・風味      = 最終風味總數，含基底與溫度（t.length）
+   ・風味種類  = 相異風味數
+   ・食材風味  = 只由食材帶來、且沒被抵銷掉的風味（m.iTags） */
 const CL = [
   { name:"老婆婆與黑貓",icon:"👵",type:"living",likes:["苦","暖"],dislikes:["酸"],sp:{d:"[苦]×2→+2",f:t=>ct(t,"苦")>=2?2:0},line:"老位子，黑咖啡就好。" },
   { name:"年輕男大學生",icon:"🧑‍🎓",type:"living",likes:["冷","甜"],dislikes:["苦"],sp:{d:"[冷][甜]×2→+2",f:t=>ct(t,"冷")>=1&&ct(t,"甜")>=2?2:0},line:"有冰的嗎？甜一點！" },
@@ -165,8 +554,8 @@ const CL = [
 const CS = [
   { name:"寄信的女生",icon:"💌",type:"soul",likes:["甜","暖"],dislikes:["苦"],sp:{d:"含[花]→+2",f:t=>ct(t,"花")>=1?2:0},line:"⋯給我一杯溫暖的就好。" },
   { name:"攝影老伯伯",icon:"📷",type:"soul",likes:["苦","香"],dislikes:["甜"],sp:{d:"[苦][濃]→+2",f:t=>ct(t,"苦")>=1&&ct(t,"濃")>=1?2:0},line:"來杯以前常喝的那種。" },
-  { name:"桌遊設計師",icon:"🎲",type:"soul",likes:["香","甜"],dislikes:[],sp:{d:"4種不同→+3",f:t=>new Set(t).size>=4?3:0},line:"驚喜我吧！" },
-  { name:"安靜的女生",icon:"🌙",type:"soul",likes:["甜","花","香"],dislikes:[],sp:{d:"僅喜愛元素→+3",f:(t,c)=>t.length>0&&t.every(x=>c.likes.includes(x))?3:0},line:"⋯隨便什麼都好。" },
+  { name:"桌遊設計師",icon:"🎲",type:"soul",likes:["香","甜"],dislikes:[],sp:{d:"7種不同風味→+3",f:t=>uniqN(t)>=7?3:0},line:"驚喜我吧！" },
+  { name:"安靜的女生",icon:"🌙",type:"soul",likes:["甜","花","香"],dislikes:[],sp:{d:"食材風味全屬喜愛→+3",f:(t,c,m)=>m.iTags.length>0&&m.iTags.every(x=>c.likes.includes(x))?3:0},line:"⋯隨便什麼都好。" },
   { name:"迷路的小女孩",icon:"🧸",type:"soul",likes:["甜","滑"],dislikes:["苦","酸"],sp:{d:"[甜]×2→+2",f:t=>ct(t,"甜")>=2?2:0},line:"⋯想喝甜甜的。" },
   { name:"沉默的退伍軍人",icon:"🎖️",type:"soul",likes:["苦","濃"],dislikes:["甜","花"],sp:{d:"含[酒]→+3",f:t=>ct(t,"酒")>=1?3:0},line:"⋯⋯。" },
   { name:"笑著的年輕人",icon:"😊",type:"soul",likes:["酸","冷"],dislikes:["暖"],sp:{d:"[酸][冷]→+2",f:t=>ct(t,"酸")>=1&&ct(t,"冷")>=1?2:0},line:"來杯爽快的吧！" },
@@ -174,13 +563,13 @@ const CS = [
 ];
 const CX = [
   { name:"2810",icon:"☕",type:"special",likes:["苦","香"],dislikes:["酒"],sp:{d:"無[甜]→+5；每[甜]→-2",f:t=>{const s=ct(t,"甜");return s===0?5:s*-2;}},line:"來出差看看，順便喝一杯。" },
-  { name:"時葉",icon:"🌱",type:"special",likes:["甜","暖"],dislikes:["酒"],sp:{d:"元素≤3→+4；[苦]≥2→-4",f:t=>{let b=0;if(t.length<=3)b+=4;if(ct(t,"苦")>=2)b-=4;return b;}},line:"（給自己泡一杯吧⋯）" },
-  { name:"真木",icon:"🐺",type:"special",likes:["苦","濃"],dislikes:[],sp:{d:"3種各2次→+6；僅1種→-3",f:t=>{const c={};t.forEach(x=>c[x]=(c[x]||0)+1);const v=Object.values(c);if(v.length===3&&v.every(x=>x===2))return 6;if(v.length<=1&&t.length>0)return-3;return 0;}},line:"辛苦了，泡杯咖啡給我。" },
-  { name:"知惠子",icon:"🧸",type:"special",likes:["花","香"],dislikes:["酒"],sp:{d:"5種不同→+6；≤2種→-3",f:t=>{const u=new Set(t).size;if(u>=5)return 6;if(u<=2&&t.length>0)return-3;return 0;}},line:"時葉～今天想喝你的特調！" },
+  { name:"時葉",icon:"🌱",type:"special",likes:["甜","暖"],dislikes:["酒"],sp:{d:"食材≤2張且含[暖]或[滑]→+4\n[苦]×2→-4",f:(t,c,m)=>{let b=0;if(m.n<=2&&(m.iTags.includes("暖")||m.iTags.includes("滑")))b+=4;if(ct(t,"苦")>=2)b-=4;return b;}},line:"（給自己泡一杯吧⋯）" },
+  { name:"真木",icon:"🐺",type:"special",likes:["苦","濃"],dislikes:[],sp:{d:"4種風味各×2→+6；只有1種風味→-3",f:t=>{const v=Object.values(counts(t));if(v.filter(x=>x>=2).length>=4)return 6;if(v.length<=1&&t.length>0)return-3;return 0;}},line:"辛苦了，泡杯咖啡給我。" },
+  { name:"知惠子",icon:"🧸",type:"special",likes:["花","香"],dislikes:["酒"],sp:{d:"[花]×2且6種不同風味→+6\n≤2種→-3",f:t=>{const u=uniqN(t);if(u>=6&&ct(t,"花")>=2)return 6;if(u<=2&&t.length>0)return-3;return 0;}},line:"時葉～今天想喝你的特調！" },
   { name:"石川",icon:"👩‍🏫",type:"special",likes:["苦","濃"],dislikes:[],sp:{d:"[酒][苦]→+6；[酒][花]→-4",f:t=>{const a=ct(t,"酒")>=1,b=ct(t,"苦")>=1,fl=ct(t,"花")>=1;if(a&&fl)return-4;if(a&&b)return 6;if(a)return 3;return 0;}},line:"下班了，來點放鬆的。" },
-  { name:"中村",icon:"🎨",type:"special",likes:["甜","香"],dislikes:["酸"],sp:{d:"咖啡+加熱→+3；≤4元素→+3；>6→-3",f:(t,c,m)=>{let b=0;if(m.drink==="coffee"&&m.temp==="hot")b+=3;if(t.length<=4)b+=3;if(t.length>6)b-=3;return b;}},line:"有沒有熱咖啡呢？" },
+  { name:"中村",icon:"🎨",type:"special",likes:["甜","香"],dislikes:["酸"],sp:{d:"咖啡+加熱且食材≤2張→+6\n食材3張→-3",f:(t,c,m)=>{let b=0;if(m.drink==="coffee"&&m.temp==="hot"&&m.n<=2)b+=6;if(m.n>=3)b-=3;return b;}},line:"有沒有熱咖啡呢？" },
   { name:"金毛獅",icon:"🦁",type:"special",likes:["甜"],dislikes:["酸"],sp:{d:"每[甜]+2 每[苦]-3；[甜]≥5爆牌！",f:t=>{const s=ct(t,"甜"),b=ct(t,"苦");if(s>=5)return"BUST";return s*2+b*-3;}},line:"讓本大爺嚐嚐你的手藝。" },
-  { name:"鐘聲",icon:"🦭",type:"special",likes:["冷","酸","花"],dislikes:[],sp:{d:"[熱]或[暖]→出局！其餘+1格\n[冷][酸][花]→+6",f:t=>{if(ct(t,"熱")>=1||ct(t,"暖")>=1)return"KO";if(ct(t,"冷")>=1&&ct(t,"酸")>=1&&ct(t,"花")>=1)return 6;return 0;}},line:"⋯⋯（拍拍肚子）" },
+  { name:"鐘聲",icon:"🦭",type:"special",koRule:true,likes:["冷","酸","花"],dislikes:[],sp:{d:"[熱]或[暖]→出局！其餘+1格\n[冷][酸][花]→+6",f:t=>{if(ct(t,"熱")>=1||ct(t,"暖")>=1)return"KO";if(ct(t,"冷")>=1&&ct(t,"酸")>=1&&ct(t,"花")>=1)return 6;return 0;}},line:"⋯⋯（拍拍肚子）" },
 ];
 
 const STORY_OPPS = [
@@ -203,29 +592,40 @@ const DIFFS = [
   { id:"dawn",name:"破曉級",desc:"接近完美",pool:1 },
 ];
 
-// ─── HELPERS ─────────────────────────────────────────────
+// ─── RULES ───────────────────────────────────────────────
 const uid = () => Math.random().toString(36).slice(2, 9);
 const shuf = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = 0 | Math.random() * (i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 function mkDeck() { let d = []; for (let i = 0; i < 3; i++) d = d.concat(INGS.map(c => ({ ...c, uid: uid() }))); return shuf(d); }
 function mkCust() { return shuf([...CL, ...CS, ...CX].map(c => ({ ...c, uid: uid() }))); }
+
+// 保留每個風味的來源，讓特殊能力可以只看「食材帶來的風味」。
+// 抵銷（neg）仍是移除第一個相符項，因此仍優先扣掉基底的風味，結果與舊版一致。
 function resolve(dr, tp, ings) {
-  let tags = [...dr.tags, ...tp.tags], negs = [];
-  ings.forEach(i => { tags.push(...i.tags); negs.push(...i.neg); });
-  negs.forEach(n => { const i = tags.indexOf(n); if (i >= 0) tags.splice(i, 1); });
-  if (tp.amp && tags.includes(tp.amp)) tags.push(tp.amp);
-  return tags;
+  const items = [];
+  dr.tags.forEach(t => items.push({ t, ing: false }));
+  tp.tags.forEach(t => items.push({ t, ing: false }));
+  const negs = [];
+  ings.forEach(i => { i.tags.forEach(t => items.push({ t, ing: true })); negs.push(...i.neg); });
+  negs.forEach(n => { const i = items.findIndex(x => x.t === n); if (i >= 0) items.splice(i, 1); });
+  if (tp.amp && items.some(x => x.t === tp.amp)) items.push({ t: tp.amp, ing: false });
+  return { tags: items.map(x => x.t), iTags: items.filter(x => x.ing).map(x => x.t) };
 }
+
 function calcScore(dr, tp, ings, cust) {
-  const tags = resolve(dr, tp, ings), meta = { drink: dr.id, temp: tp.id };
+  const { tags, iTags } = resolve(dr, tp, ings);
+  const meta = { drink: dr.id, temp: tp.id, n: ings.length, iTags };
   const sp = cust.sp.f(tags, cust, meta);
-  if (sp === "KO") return { tags, like: 0, dis: 0, sp: 0, eff: 0, total: 0, ko: true, bust: false, spD: cust.sp.d, n: ings.length };
-  if (sp === "BUST") return { tags, like: 0, dis: 0, sp: 0, eff: 0, total: 0, ko: false, bust: true, spD: cust.sp.d, n: ings.length };
+  const base = { tags, n: ings.length, like: 0, dis: 0, sp: 0, eff: 0, total: 0, ko: false, bust: false, spD: cust.sp.d };
+  if (sp === "KO") return { ...base, ko: true };
+  if (sp === "BUST") return { ...base, bust: true };
   let like = 0, dis = 0;
   tags.forEach(t => { if (cust.likes.includes(t)) like++; if (cust.dislikes.includes(t)) dis++; });
   const spts = typeof sp === "number" ? sp : 0;
   const eff = ings.length === 1 ? 2 : ings.length === 2 ? 1 : 0;
-  return { tags, like, dis, sp: spts, eff, total: Math.max(0, like - dis + spts + eff), ko: false, bust: false, spD: spts !== 0 ? cust.sp.d : null, n: ings.length };
+  // 總分不再壓成 0：搞砸的飲品要真的比普通飲品差，否則「少出牌」的破同分規則會讓爛牌獲勝
+  return { ...base, like, dis, sp: spts, eff, total: like - dis + spts + eff, spD: spts !== 0 ? cust.sp.d : null };
 }
+
 function aiPlay(hand, cust, pool) {
   const combos = [];
   for (const dr of DRINKS) for (const tp of TEMPS) for (let i = 0; i < hand.length; i++) {
@@ -241,75 +641,117 @@ function aiPlay(hand, cust, pool) {
   return sc[Math.floor(Math.random() * p)];
 }
 
-// ─── RESPONSIVE SIZES ────────────────────────────────────
-const sz = {
-  xs: "clamp(0.55rem,1.4vw,0.65rem)",
-  sm: "clamp(0.6rem,1.5vw,0.7rem)",
-  md: "clamp(0.7rem,1.8vw,0.82rem)",
-  lg: "clamp(0.8rem,2.2vw,0.95rem)",
-  xl: "clamp(1rem,2.8vw,1.2rem)",
-  xxl: "clamp(1.6rem,5vw,2.2rem)",
-  title: "clamp(2rem,6.5vw,2.8rem)",
-  tag: "clamp(0.5rem,1.2vw,0.6rem)",
-  tiny: "clamp(0.48rem,1.1vw,0.55rem)",
-};
-const pad = {
-  xs: "clamp(2px,0.5vw,3px)",
-  sm: "clamp(4px,1vw,6px)",
-  md: "clamp(8px,2vw,12px)",
-  lg: "clamp(12px,3vw,18px)",
-  card: "clamp(6px,1.5vw,10px)",
-};
+// 破同分的順序：總分高 → 用牌少 → ★特能分高 → 討厭元素少 → 風味種類多
+// 前兩層是原本的規則，後三層是為了減少「大家都打出同一個最佳解」而互相卡住的空轉回合
+function playRank(r) { return [-r.total, r.n, -r.sp, r.dis, -new Set(r.tags).size]; }
+function cmpPlay(a, b) {
+  const ka = playRank(a.result), kb = playRank(b.result);
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+  return 0;
+}
+// 一回合的勝負：出局／爆牌與未參賽者不列入比較。
+// 回傳並列在最前面的所有人的 index；五層條件全部相同才會並列，並列者各得 1 格。
+// only（加賽用）：只比較這些 index 的人。
+function roundWinners(all, only) {
+  const valid = all.filter((p, i) => p.result && !p.result.ko && !p.result.bust && (!only || only.includes(i)));
+  if (valid.length === 0) return [];
+  const sorted = [...valid].sort(cmpPlay);
+  return sorted.filter(p => cmpPlay(p, sorted[0]) === 0).map(p => all.indexOf(p));
+}
 
-// ─── STYLES ──────────────────────────────────────────────
-const FONT = "'Noto Sans TC','Hiragino Kaku Gothic Pro','Yu Gothic',sans-serif";
-const TFONT = "'Noto Serif TC',serif";
-const COL = { brown: "#5C3D2E", gold: "#8B6F47", cream: "#F7EED8", accent: "#B85C38", green: "#5a8a50" };
-const paperBg = { background: "radial-gradient(ellipse at 15% 50%,rgba(210,180,140,0.12) 0%,transparent 50%),radial-gradient(ellipse at 85% 20%,rgba(180,150,120,0.08) 0%,transparent 40%),linear-gradient(180deg,#f7eed8 0%,#f2e4cc 40%,#ede0c8 100%)" };
-const crd = { background: "linear-gradient(135deg,#fffef7,#faf5ea 50%,#f5eedd)", boxShadow: "1px 2px 6px rgba(92,61,46,0.12)", border: "1.5px solid #d4c4a8", borderRadius: pad.card };
-const mkB = (ok = true) => ({ background: ok ? "linear-gradient(135deg,#8B6F47,#5C3D2E)" : "#d4c4a8", color: ok ? "#fff" : "#a89880", border: "none", borderRadius: pad.card, padding: `${pad.sm} clamp(14px,3vw,22px)`, fontSize: sz.md, fontWeight: 700, cursor: ok ? "pointer" : "not-allowed", fontFamily: FONT, boxShadow: ok ? "0 2px 8px rgba(92,61,46,0.18)" : "none" });
-const typeS = { living: { bg: "#e8f0e4", bdr: "#9ab893", lbl: "生者" }, soul: { bg: "#e4e8f0", bdr: "#93a0b8", lbl: "靈魂" }, special: { bg: "#f0e8e4", bdr: "#b8a093", lbl: "特殊" } };
-const mw = "min(420px,92vw)";
-const lnk = null;
+// 鐘聲：有人出局 → 其餘每人 +1 格（出局者自己拿不到，且每回合最多 +1）
+function koBonus(all, customer) {
+  const adv = all.map(() => 0);
+  if (!customer.koRule) return adv;
+  if (!all.some(p => p.result.ko)) return adv;
+  all.forEach((p, i) => { if (!p.result.ko) adv[i] = 1; });
+  return adv;
+}
 
-// ─── COMPONENTS ──────────────────────────────────────────
-const Tag = ({ t, x }) => <span style={{ background: TC[t] || "#999", color: TT[t] || "#fff", fontSize: sz.tag, padding: `1px ${pad.xs}`, borderRadius: "7px", fontWeight: 600, lineHeight: 1.7, whiteSpace: "nowrap" }}>{t}{x > 1 ? `×${x}` : ""}</span>;
-const NTag = ({ t }) => <span style={{ background: "#fff", border: `1.5px solid ${TC[t]}`, color: TC[t], fontSize: sz.tag, padding: `0 ${pad.xs}`, borderRadius: "7px", fontWeight: 700, lineHeight: 1.7, whiteSpace: "nowrap" }}>-{t}</span>;
-function TList({ tags }) { const c = {}; tags.forEach(t => c[t] = (c[t] || 0) + 1); return <div style={{ display: "flex", gap: "2px", flexWrap: "wrap", justifyContent: "center" }}>{Object.entries(c).map(([t, n]) => <Tag key={t} t={t} x={n} />)}</div>; }
+// 終局名次：最高格數者勝；並列則平手（由加賽解決）
+function finalStanding(players) {
+  const top = players.reduce((m, p) => Math.max(m, p.track), -Infinity);
+  const winners = players.filter(p => p.track === top);
+  return { top, winners, tie: winners.length > 1, winner: winners.length === 1 ? winners[0] : null, playerWon: winners.length === 1 && winners[0].isP };
+}
+
+// 終局結果：加賽勝者視同唯一勝者（故事因此不會被平手卡住）
+function gameOutcome(players, suddenWinner) {
+  if (suddenWinner != null && players[suddenWinner]) {
+    const w = players[suddenWinner];
+    return { top: w.track, winners: [w], tie: false, winner: w, playerWon: !!w.isP };
+  }
+  return finalStanding(players);
+}
+
+// 加賽打到上限仍分不出來時的最後手段：比全場每回合分數的累計
+function accScores(hist, nPlayers) {
+  const acc = new Array(nPlayers).fill(0);
+  hist.forEach(h => h.all.forEach((p, i) => { if (p.result) acc[i] += p.result.total; }));
+  return acc;
+}
+
+const SUDDEN_MAX = 5; // 加賽回合上限；連續 5 次都完全並列的機率約 0.2%
+
+// 規則檢查器：窮舉所有「基底×溫度×1～3張食材」局面，回報每位客人的特能觸發率
+function ruleReport() {
+  const sets = [];
+  for (let a = 0; a < INGS.length; a++) {
+    sets.push([INGS[a]]);
+    for (let b = a; b < INGS.length; b++) {
+      sets.push([INGS[a], INGS[b]]);
+      for (let c = b; c < INGS.length; c++) sets.push([INGS[a], INGS[b], INGS[c]]);
+    }
+  }
+  return [...CL, ...CS, ...CX].map(cust => {
+    let pos = 0, bad = 0, tot = 0, best = -99, bestC = "", lo = 99, hi = -99;
+    for (const dr of DRINKS) for (const tp of TEMPS) for (const s of sets) {
+      const r = calcScore(dr, tp, s, cust); tot++;
+      if (r.ko || r.bust) { bad++; continue; }
+      if (r.sp > 0) pos++;
+      if (r.sp < 0) bad++;
+      if (r.sp < lo) lo = r.sp;
+      if (r.sp > hi) hi = r.sp;
+      if (r.total > best) { best = r.total; bestC = dr.icon + tp.icon + " " + s.map(x => x.name).join("+"); }
+    }
+    return { name: cust.name, type: cust.type, rate: pos / tot * 100, badRate: bad / tot * 100, lo, hi, best, bestC, n: tot };
+  });
+}
+
+/* ═════════════════ LOGIC-END ═════════════════ */
+
+// ─── SHARED UI BITS ──────────────────────────────────────
+const typeS = { living: { bg:"#e8f0e4", bdr:"#9ab893", lbl:"生者" }, soul: { bg:"#e4e8f0", bdr:"#93a0b8", lbl:"靈魂" }, special: { bg:"#f0e8e4", bdr:"#b8a093", lbl:"特殊" } };
+const cx = (...a) => a.filter(Boolean).join(" ");
+
+const Tag = ({ t, x }) => <span className="tag" style={{ background: TC[t] || "#999", color: TT[t] || "#fff" }}>{t}{x > 1 ? `×${x}` : ""}</span>;
+const NTag = ({ t }) => <span className="tag tag--neg" style={{ color: TC[t], borderColor: TC[t] }}>-{t}</span>;
+function TList({ tags }) {
+  const c = counts(tags);
+  return <div className="taglist">{Object.entries(c).map(([t, n]) => <Tag key={t} t={t} x={n} />)}</div>;
+}
 
 function BBtn({ item, sel, onClick }) {
-  const s = sel?.id === item.id;
   return (
-    <button onClick={() => onClick(item)} style={{ ...crd, padding: `${pad.xs} ${pad.sm}`, cursor: "pointer", outline: s ? "2.5px solid " + COL.gold : "none", transform: s ? "scale(1.05)" : "none", transition: "all 0.12s", textAlign: "center", minWidth: "clamp(44px,11vw,54px)", background: s ? "#f5eedd" : "#fffef7" }}>
-      <div style={{ fontSize: sz.lg, lineHeight: 1 }}>{item.icon}</div>
-      <div style={{ fontSize: sz.tiny, fontWeight: 700, color: COL.brown, marginTop: "1px" }}>{item.name}</div>
-      <div style={{ display: "flex", gap: "1px", justifyContent: "center", flexWrap: "wrap", marginTop: "1px" }}>{item.tags.map((t, i) => <Tag key={i} t={t} />)}</div>
-      {item.aD && <div style={{ fontSize: "clamp(0.4rem,0.9vw,0.48rem)", color: COL.accent, fontWeight: 600, marginTop: "1px" }}>{item.aD}</div>}
+    <button className={cx("panel", "bbtn", sel && sel.id === item.id && "is-on")} onClick={() => onClick(item)}>
+      <div className="bbtn__icon">{item.icon}</div>
+      <div className="bbtn__name">{item.name}</div>
+      <div className="icard__tags">{item.tags.map((t, i) => <Tag key={i} t={t} />)}</div>
+      {item.aD && <div className="bbtn__amp">{item.aD}</div>}
     </button>
   );
 }
 
-function ICard({ c, selected, onClick, disabled }) {
-  return (
-    <button onClick={onClick} disabled={disabled && !selected} style={{ ...crd, padding: `${pad.xs} ${pad.xs}`, cursor: disabled && !selected ? "not-allowed" : "pointer", opacity: disabled && !selected ? 0.4 : 1, outline: selected ? "2.5px solid " + COL.gold : "none", transform: selected ? "translateY(-4px)" : "none", transition: "all 0.12s", textAlign: "center", width: "100%", maxWidth: "clamp(66px,17vw,88px)", minWidth: "clamp(56px,14vw,70px)", position: "relative", background: selected ? "#f5eedd" : "#fffef7" }}>
-      <div style={{ fontSize: sz.xl, lineHeight: 1 }}>{c.icon}</div>
-      <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.brown, margin: "1px 0", lineHeight: 1.1 }}>{c.name}</div>
-      <div style={{ display: "flex", gap: "1px", justifyContent: "center", flexWrap: "wrap" }}>{c.tags.map((t, i) => <Tag key={i} t={t} />)}{c.neg.map((t, i) => <NTag key={"n" + i} t={t} />)}</div>
-      {selected && <div style={{ position: "absolute", top: "-3px", right: "-3px", background: COL.gold, color: "#fff", borderRadius: "50%", width: "14px", height: "14px", fontSize: "0.48rem", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>✓</div>}
-    </button>
-  );
-}
-
-function TrackBars({ players, goal }) {
+function TrackBars({ players, goal, active }) {
   const cells = Array.from({ length: goal }, (_, i) => i + 1);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1px" }}>
+    <div className="track">
       {players.map((p, pi) => (
-        <div key={pi} style={{ display: "flex", alignItems: "center", gap: "2px" }}>
-          <span style={{ fontSize: sz.sm, width: "18px", textAlign: "center" }}>{p.icon}</span>
-          <div style={{ display: "flex", gap: "1px" }}>
+        <div className={cx("track__row", active && !active.includes(pi) && "is-dim")} key={pi}>
+          <span className="track__who">{p.icon}</span>
+          <div className="track__cells">
             {cells.map(i => (
-              <div key={i} style={{ width: "clamp(15px,3.8vw,22px)", height: "clamp(11px,2.8vw,15px)", borderRadius: "3px", border: `1.5px solid ${i <= p.track ? (p.isP ? COL.green : COL.accent) : "#d4c4a8"}`, background: i <= p.track ? (p.isP ? "#d4eacc" : "#f0ddd4") : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "clamp(0.32rem,0.8vw,0.4rem)", color: i <= p.track ? COL.brown : "#c4b498", fontWeight: 600, transition: "all 0.3s" }}>{i === goal ? "☀" : i}</div>
+              <div key={i} className={cx("track__cell", i <= p.track && "is-on", i <= p.track && (p.isP ? "is-p" : "is-ai"))}>{i === goal ? "☀" : i}</div>
             ))}
           </div>
         </div>
@@ -322,59 +764,178 @@ function CustCard({ c }) {
   if (!c) return null;
   const ts = typeS[c.type];
   return (
-    <div style={{ ...crd, background: ts.bg, borderColor: ts.bdr, padding: `${pad.sm} ${pad.card}`, position: "relative" }}>
-      <div style={{ position: "absolute", top: "-6px", right: "8px", background: ts.bg, border: `1px solid ${ts.bdr}`, borderRadius: "4px", padding: "0 5px", fontSize: sz.tiny, fontWeight: 700, color: COL.brown }}>{ts.lbl}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: pad.card }}>
-        <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{c.icon}</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{c.name}</div>
-          <div style={{ fontSize: sz.xs, color: "#7a6b5a", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>「{c.line}」</div>
-          <div style={{ display: "flex", gap: "2px", flexWrap: "wrap", marginTop: "2px", alignItems: "center" }}>
-            <span style={{ fontSize: sz.tiny, color: "#9a8b7a" }}>♡</span>
-            {c.likes.map((t, i) => <Tag key={i} t={t} />)}
-            {c.dislikes.length > 0 && <><span style={{ fontSize: sz.tiny, color: "#9a8b7a", marginLeft: "2px" }}>✕</span>{c.dislikes.map((t, i) => <span key={i} style={{ background: "#fff", border: `1px solid ${TC[t]}`, color: TC[t], fontSize: sz.tag, padding: "1px 5px", borderRadius: "7px", fontWeight: 600, lineHeight: 1.7 }}>{t}</span>)}</>}
-          </div>
-          <div style={{ fontSize: sz.xs, color: COL.accent, marginTop: "1px", fontWeight: 600, whiteSpace: "pre-line" }}>★ {c.sp.d}</div>
+    <div className="panel cust" style={{ background: ts.bg, borderColor: ts.bdr }}>
+      <div className="cust__type" style={{ background: ts.bg, border: `1px solid ${ts.bdr}` }}>{ts.lbl}</div>
+      <div className="cust__icon">{c.icon}</div>
+      <div className="grow">
+        <div className="cust__name">{c.name}</div>
+        <div className="cust__line">「{c.line}」</div>
+        <div className="cust__pref">
+          <span className="lbl">♡</span>
+          {c.likes.map((t, i) => <Tag key={i} t={t} />)}
+          {c.dislikes.length > 0 && <><span className="lbl" style={{ marginLeft: "4px" }}>✕</span>{c.dislikes.map((t, i) => <Tag key={i} t={t} />)}</>}
         </div>
+        <div className="cust__sp">★ {c.sp.d}</div>
       </div>
     </div>
   );
 }
 
-function Overlay({ children }) {
+function Overlay({ children, onBackdrop }) {
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(92,61,46,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, backdropFilter: "blur(3px)", padding: pad.md, overflow: "auto" }}>
-      <div style={{ ...crd, borderRadius: "14px", padding: `${pad.lg} ${pad.md}`, maxWidth: mw, width: "100%", textAlign: "center", maxHeight: "95vh", overflowY: "auto" }}>{children}</div>
+    <div className="overlay" onClick={onBackdrop}>
+      <div className="panel overlay__box" onClick={e => e.stopPropagation()}>{children}</div>
     </div>
   );
 }
 
-function SBrk({ r }) {
-  if (r.ko) return <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.accent }}>🦭 出局！</div>;
-  if (r.bust) return <div style={{ fontSize: sz.xs, fontWeight: 700, color: COL.accent }}>💥 爆牌！</div>;
+function SBrk({ r, show }) {
+  if (r.ko) return <div className="brk brk--ko">🦭 出局！</div>;
+  if (r.bust) return <div className="brk brk--ko">💥 爆牌！</div>;
+  if (!show) return <div className="brk">&nbsp;</div>;
+  const items = [];
+  items.push(<span key="l">♡{r.like}</span>);
+  if (r.dis > 0) items.push(<span key="d"> ✕{r.dis}</span>);
+  if (r.sp !== 0) items.push(<span key="s" style={{ color: r.sp > 0 ? "var(--green)" : "var(--accent)" }}> ★{r.sp > 0 ? "+" : ""}{r.sp}</span>);
+  if (r.eff > 0) items.push(<span key="e" style={{ color: "var(--gold)" }}> 效+{r.eff}</span>);
+  return <div className="brk">{items.map((el, i) => <span className="brk__i" key={i} style={{ "--i": i }}>{el}</span>)}</div>;
+}
+
+function MenuBtn({ onClick, children, className, disabled }) {
+  return <button className={cx("panel", "listbtn", className)} onClick={onClick} disabled={disabled}>{children}</button>;
+}
+
+function Hero({ eyebrow, title, subtitle, icon }) {
   return (
-    <div style={{ fontSize: sz.tiny, color: "#7a6b5a", lineHeight: 1.6 }}>
-      ♡{r.like}{r.dis > 0 && <span> ✕{r.dis}</span>}{r.sp !== 0 && <span style={{ color: r.sp > 0 ? COL.green : COL.accent }}> ★{r.sp > 0 ? "+" : ""}{r.sp}</span>}{r.eff > 0 && <span style={{ color: COL.gold }}> 效+{r.eff}</span>}
+    <div>
+      {icon && <div className="hero__icon">{icon}</div>}
+      {eyebrow && <div className="hero__eyebrow">{eyebrow}</div>}
+      <div className="hero__title">{title}</div>
+      {subtitle && <div className="hero__sub">{subtitle}</div>}
     </div>
   );
 }
 
-function MenuBtn({ onClick, children, style: s }) {
-  return <button onClick={onClick} style={{ ...crd, padding: `${pad.md} ${pad.card}`, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", transition: "transform 0.1s", width: "100%", ...s }} onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"} onMouseLeave={e => e.currentTarget.style.transform = "none"}>{children}</button>;
+// 手機直向堆疊、≥768 變左右兩欄，同一棵 DOM
+function Page({ hero, body, foot }) {
+  return (
+    <div className="shell">
+      <div className="page">
+        <div className="page__hero">{hero}</div>
+        <div className="page__body">{body}</div>
+        <div className="page__foot">{foot}</div>
+      </div>
+    </div>
+  );
+}
+
+// 手牌的 3D 位置：未選中→扇形；選中→抬起排成一列；出餐→飛向客人
+function handTf({ index, total, selected, slot, selCount, flying }) {
+  if (selected) {
+    const off = slot - (selCount - 1) / 2;
+    const x = `calc((var(--card-w) + var(--sp-2)) * ${off.toFixed(3)})`;
+    if (flying) return `translateX(${x}) translateY(calc(var(--card-h) * -2.6)) rotate(${(off * 10).toFixed(1)}deg) scale(.6)`;
+    return `translateX(${x}) translateY(calc(var(--hand-lift) * -1)) rotate(0deg) scale(1.05)`;
+  }
+  const off = index - (total - 1) / 2;
+  return `translateX(calc(var(--fan-spread) * ${off.toFixed(3)})) rotate(calc(var(--fan-step) * ${off.toFixed(3)})) translateY(calc(var(--fan-drop) * ${Math.abs(off).toFixed(2)}))`;
+}
+
+function ICardFace({ c }) {
+  return (
+    <>
+      <div className="icard__icon">{c.icon}</div>
+      <div className="icard__name">{c.name}</div>
+      <div className="icard__tags">
+        {c.tags.map((t, i) => <Tag key={i} t={t} />)}
+        {c.neg.map((t, i) => <NTag key={"n" + i} t={t} />)}
+      </div>
+    </>
+  );
+}
+
+function Hand({ cards, selected, onToggle, locked, flying }) {
+  return (
+    <div className="hand">
+      {cards.map((c, i) => {
+        const slot = selected.indexOf(c.uid);
+        const isSel = slot >= 0;
+        const dis = locked || (!isSel && selected.length >= 3);
+        return (
+          <div
+            key={c.uid}
+            className={cx("hand__slot", flying && isSel && "is-gone")}
+            style={{
+              transform: handTf({ index: i, total: cards.length, selected: isSel, slot, selCount: selected.length, flying: flying && isSel }),
+              "--off": isSel ? 0 : i - (cards.length - 1) / 2,
+              "--z": isSel ? 30 + slot : 10 + i,
+            }}
+          >
+            <button className={cx("panel", "icard", isSel && "is-on")} onClick={() => onToggle(c.uid)} disabled={dis && !isSel}>
+              <ICardFace c={c} />
+              {isSel && <div className="icard__check">{slot + 1}</div>}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// 分數跳動
+function useCountUp(target, run, dur) {
+  const [v, setV] = useState(run ? 0 : target);
+  useEffect(() => {
+    if (!run) { setV(target); return; }
+    let raf = 0, st = 0;
+    const step = ts => {
+      if (!st) st = ts;
+      const p = Math.min(1, (ts - st) / (dur || 600));
+      setV(Math.round(target * p));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, run, dur]);
+  return v;
+}
+
+function CupTotal({ r, isWin, isP, animate }) {
+  const v = useCountUp(r.total, animate, 520);
+  if (r.ko || r.bust) return null;
+  return <div className={cx("cup__total", isWin && (isP ? "is-p" : "is-ai"))}>{v}</div>;
+}
+
+function Cup({ p, i, isWin, showScore, countUp, flip }) {
+  return (
+    <div className={cx("cup", flip && "flip", isWin && (p.isP ? "is-win-p" : "is-win-ai"))} style={{ "--i": i }}>
+      <div className="cup__icon">{p.icon}</div>
+      <div className="cup__who">{p.name}</div>
+      <div className="cup__recipe">{p.drink.icon}{p.temp.icon}</div>
+      <div className="cup__ings">{p.ings.map((c, j) => <span className="cup__ing" key={j} title={c.name}>{c.icon}</span>)}</div>
+      <TList tags={p.result.tags} />
+      <SBrk r={p.result} show={showScore} />
+      {showScore && <CupTotal r={p.result} isWin={isWin} isP={p.isP} animate={countUp} />}
+    </div>
+  );
 }
 
 // ═══════════════════════════════════════════════════════════
 // MAIN
 // ═══════════════════════════════════════════════════════════
+const prefersReduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
 function Game() {
   const [phase, setPhase] = useState("loading");
   const [mode, setMode] = useState(null);
   const [unlocked, setUnlocked] = useState([false, false, false, false]);
+  const [animSpeed, setAnimSpeed] = useState(() => prefersReduced() ? "off" : "full");
   const [saving, setSaving] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
   const [showDebugPw, setShowDebugPw] = useState(false);
   const [debugPw, setDebugPw] = useState("");
   const [debugLocked, setDebugLocked] = useState(false);
+  const [report, setReport] = useState(null);
   const ef = debugMode ? [true, true, true, true] : unlocked; // effectiveUnlocked
 
   // Game state
@@ -387,50 +948,68 @@ function Game() {
   const [aiDecks, setAiDecks] = useState([]); const [aiHands, setAiHands] = useState([]); const [aiTracks, setAiTracks] = useState([]);
   const [custDeck, setCustDeck] = useState([]); const [custIdx, setCustIdx] = useState(0);
   const [res, setRes] = useState(null); const [hist, setHist] = useState([]);
+  const [sudden, setSudden] = useState(null);            // { ids: 並列者 index, round: 第幾回合 }
+  const [suddenResult, setSuddenResult] = useState(null); // { winnerIdx, rounds }
+  const [anim, setAnim] = useState("idle"); // idle → serve → reveal → score → result
   const [storyOppIdx, setStoryOppIdx] = useState(0);
   const [storyResult, setStoryResult] = useState(null);
   const [vsOppSel, setVsOppSel] = useState([0]); const [vsDiff, setVsDiff] = useState(1);
   const [serveHint, setServeHint] = useState("");
   const storyScrollRef = useRef(null);
+  const timers = useRef([]);
+
+  const clearTimers = useCallback(() => { timers.current.forEach(clearTimeout); timers.current = []; }, []);
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
   // Scroll story view back to top when story changes
-  useEffect(() => {
-    if (storyScrollRef.current) storyScrollRef.current.scrollTop = 0;
-  }, [storyResult]);
+  useEffect(() => { if (storyScrollRef.current) storyScrollRef.current.scrollTop = 0; }, [storyResult, phase]);
 
   // Load save on mount
   useEffect(() => {
     (async () => {
       const save = await loadSave();
-      if (save && save.unlocked) setUnlocked(save.unlocked);
+      if (save) {
+        if (save.unlocked) setUnlocked(save.unlocked);
+        if (save.anim) setAnimSpeed(save.anim);
+      }
       setPhase("title");
     })();
   }, []);
 
+  const persist = useCallback(async (next) => {
+    setSaving(true);
+    await writeSave(next);
+    setSaving(false);
+  }, []);
+
   const doUnlock = useCallback(async (idx) => {
     const nu = [...unlocked]; nu[idx] = true; setUnlocked(nu);
-    setSaving(true);
-    await writeSave({ unlocked: nu });
-    setSaving(false);
-  }, [unlocked]);
+    await persist({ unlocked: nu, anim: animSpeed });
+  }, [unlocked, animSpeed, persist]);
 
   const doReset = useCallback(async () => {
-    setUnlocked([false, false, false, false]);
-    await writeSave(DEFAULT_SAVE);
-  }, []);
+    const nu = [false, false, false, false];
+    setUnlocked(nu);
+    await persist({ unlocked: nu, anim: animSpeed });
+  }, [animSpeed, persist]);
+
+  const setSpeed = useCallback((s) => {
+    setAnimSpeed(s);
+    persist({ unlocked, anim: s });
+  }, [unlocked, persist]);
 
   const exitToTitle = useCallback(() => {
-    setRes(null);
-    setStoryResult(null);
-    setServeHint("");
-    setMode(null);
-    setPhase("title");
-  }, []);
+    clearTimers();
+    setRes(null); setStoryResult(null); setServeHint(""); setAnim("idle");
+    setSudden(null); setSuddenResult(null);
+    setMode(null); setPhase("title");
+  }, [clearTimers]);
 
   const sealOpen = ef[0] && ef[1] && ef[2];
   const curCust = custDeck[custIdx] || null;
 
   const initGame = useCallback((opponents, dp, g) => {
+    clearTimers();
     const pd = mkDeck(), cd = mkCust();
     const ads = opponents.map(() => mkDeck());
     setPHand(pd.slice(0, 5)); setPDeck(pd.slice(5));
@@ -439,11 +1018,18 @@ function Game() {
     setOpps(opponents); setDiffPool(dp); setGoal(g);
     setCustDeck(cd); setCustIdx(0);
     setSelDr(null); setSelTp(null); setSelIn([]); setServeHint("");
-    setPTrack(0); setRes(null); setHist([]); setStoryResult(null); setPhase("playing");
-  }, []);
+    setPTrack(0); setRes(null); setHist([]); setStoryResult(null); setAnim("idle");
+    setSudden(null); setSuddenResult(null); setPhase("playing");
+  }, [clearTimers]);
 
-  const toggleIn = u => { if (res) return; setSelIn(p => p.includes(u) ? p.filter(x => x !== u) : p.length < 3 ? [...p, u] : p); setServeHint(""); };
+  const toggleIn = u => {
+    if (res || anim !== "idle") return;
+    setSelIn(p => p.includes(u) ? p.filter(x => x !== u) : p.length < 3 ? [...p, u] : p);
+    setServeHint("");
+  };
   const canServe = selDr && selTp && selIn.length >= 1;
+  const pickDr = v => { if (anim !== "idle") return; setSelDr(v); setServeHint(""); };
+  const pickTp = v => { if (anim !== "idle") return; setSelTp(v); setServeHint(""); };
 
   const tryServe = () => {
     if (canServe) { serve(); return; }
@@ -454,141 +1040,233 @@ function Game() {
     setServeHint("還沒選擇：" + missing.join("、"));
   };
 
-  const pickDr = v => { setSelDr(v); setServeHint(""); };
-  const pickTp = v => { setSelTp(v); setServeHint(""); };
+  // 出餐 → 飛牌 → 對手翻牌 → 逐項計分 → 結果
+  const startShowdown = (nPlayers) => {
+    clearTimers();
+    if (animSpeed === "off" || prefersReduced()) { setAnim("result"); return; }
+    const k = animSpeed === "fast" ? 0.5 : 1;
+    const tReveal = 520 * k;
+    const tScore = tReveal + (420 + 130 * nPlayers) * k;
+    const tResult = tScore + 780 * k;
+    setAnim("serve");
+    timers.current.push(setTimeout(() => setAnim("reveal"), tReveal));
+    timers.current.push(setTimeout(() => setAnim("score"), tScore));
+    timers.current.push(setTimeout(() => setAnim("result"), tResult));
+  };
+  const skipAnim = () => { clearTimers(); setAnim("result"); };
 
-  const serve = () => {
-    if (!canServe) return;
-    const customer = curCust;
-    const pIngs = pHand.filter(c => selIn.includes(c.uid));
-    const pR = calcScore(selDr, selTp, pIngs, customer);
-    const aiPlays = opps.map((o, i) => { const p = aiPlay(aiHands[i], customer, diffPool); return { play: p, result: calcScore(p.dr, p.tp, p.ings, customer) }; });
-    const all = [{ icon: "🌱", name: "時葉", result: pR, ings: pIngs, isP: true, idx: -1, drink: selDr, temp: selTp }];
-    aiPlays.forEach((ap, i) => all.push({ icon: opps[i].icon, name: opps[i].name, result: ap.result, ings: ap.play.ings, isP: false, idx: i, drink: ap.play.dr, temp: ap.play.tp }));
-    const koAdv = all.map(() => 0);
-    if (customer.name === "鐘聲") all.forEach((p, i) => { if (p.result.ko) all.forEach((_, j) => { if (j !== i) koAdv[j]++; }); });
-    const valid = all.filter(p => !p.result.ko && !p.result.bust);
-    let winIdx = -2;
-    if (valid.length > 0) { valid.sort((a, b) => b.result.total - a.result.total || a.result.n - b.result.n); const top = valid[0]; const tied = valid.filter(v => v.result.total === top.result.total && v.result.n === top.result.n); if (tied.length === 1) winIdx = all.indexOf(top); }
-    let npt = Math.min(goal, pTrack + koAdv[0] + (winIdx === 0 ? 1 : 0));
-    const nat = aiTracks.map((t, i) => Math.min(goal, t + koAdv[i + 1] + (winIdx === i + 1 ? 1 : 0)));
-    setRes({ all, winIdx, koAdv, customer }); setHist(h => [...h, { customer, all, winIdx }]); setPTrack(npt); setAiTracks(nat);
+  const trackP = [{ icon: "🌱", name: "時葉", track: pTrack, isP: true }, ...opps.map((o, i) => ({ icon: o.icon, name: o.name, track: aiTracks[i] || 0, isP: false, opp: o }))];
+  const gameOver = pTrack >= goal || aiTracks.some(t => t >= goal);
+  const inSudden = !sudden || sudden.ids.includes(0);   // 加賽時玩家要不要出餐
+
+  // 加賽時只有並列者出餐，其餘人記成未參賽（沒有 result）
+  const buildPlays = (customer, pIngs) => {
+    const ids = sudden ? sudden.ids : null;
+    const entries = [pIngs
+      ? { icon: "🌱", name: "時葉", result: calcScore(selDr, selTp, pIngs, customer), ings: pIngs, isP: true, idx: -1, drink: selDr, temp: selTp }
+      : { icon: "🌱", name: "時葉", isP: true, idx: -1, out: true }];
+    opps.forEach((o, i) => {
+      if (ids && !ids.includes(i + 1)) { entries.push({ icon: o.icon, name: o.name, isP: false, idx: i, out: true }); return; }
+      const pl = aiPlay(aiHands[i], customer, diffPool);
+      entries.push({ icon: o.icon, name: o.name, result: calcScore(pl.dr, pl.tp, pl.ings, customer), ings: pl.ings, isP: false, idx: i, drink: pl.dr, temp: pl.tp });
+    });
+    return entries;
   };
 
-  const nextRound = () => {
-    if (pTrack >= goal || aiTracks.some(t => t >= goal)) {
-      if (mode === "story" && pTrack >= goal) {
-        const idx = storyOppIdx; doUnlock(idx);
-        const opp = idx === 3 ? SEAL_OPP : STORY_OPPS[idx];
-        setStoryResult(opp);
-      }
-      setPhase("end"); setRes(null); return;
+  const resolveRound = (all, customer) => {
+    const winners = roundWinners(all, sudden ? sudden.ids : null);
+    if (sudden) {
+      // 加賽只決定勝者，進度格凍結（包含鐘聲的出局獎勵）
+      setRes({ all, winners, koAdv: all.map(() => 0), customer, sudden: sudden.round });
+      setHist(h => [...h, { customer, all, winners, sudden: sudden.round }]);
+    } else {
+      const koAdv = koBonus(all, customer);
+      setRes({ all, winners, koAdv, customer, sudden: 0 });
+      setHist(h => [...h, { customer, all, winners }]);
+      setPTrack(Math.min(goal, pTrack + koAdv[0] + (winners.includes(0) ? 1 : 0)));
+      setAiTracks(aiTracks.map((t, i) => Math.min(goal, t + koAdv[i + 1] + (winners.includes(i + 1) ? 1 : 0))));
     }
+    startShowdown(all.filter(p => p.result).length);
+  };
+
+  const serve = () => {
+    if (!canServe || anim !== "idle" || res || !inSudden) return;
+    const customer = curCust;
+    resolveRound(buildPlays(customer, pHand.filter(c => selIn.includes(c.uid))), customer);
+  };
+
+  // 加賽而玩家沒份時，由玩家按鍵觀戰
+  const watchSudden = () => {
+    if (anim !== "idle" || res) return;
+    const customer = curCust;
+    resolveRound(buildPlays(customer, null), customer);
+  };
+
+  // 補牌 + 換下一位客人（一般回合與加賽共用）
+  const dealNext = () => {
     const pUsed = new Set(selIn); const pRem = pHand.filter(c => !pUsed.has(c.uid));
     const pDr2 = Math.min(5 - pRem.length, pDeck.length);
     let npd = pDeck.slice(pDr2); if (npd.length < 5) npd = [...npd, ...mkDeck()];
     setPHand([...pRem, ...pDeck.slice(0, pDr2)]); setPDeck(npd);
     const nAH = [...aiHands], nAD = [...aiDecks];
-    res.all.filter(a => !a.isP).forEach(a => {
+    (res ? res.all : []).filter(a => !a.isP && a.ings).forEach(a => {
       const i = a.idx; const used = new Set(a.ings.map(c => c.uid));
       const rem = nAH[i].filter(c => !used.has(c.uid)); const dr = Math.min(5 - rem.length, nAD[i].length);
       let nd = nAD[i].slice(dr); if (nd.length < 5) nd = [...nd, ...mkDeck()];
       nAH[i] = [...rem, ...nAD[i].slice(0, dr)]; nAD[i] = nd;
     });
     setAiHands(nAH); setAiDecks(nAD);
-    setSelDr(null); setSelTp(null); setSelIn([]); setRes(null); setServeHint("");
+    setSelDr(null); setSelTp(null); setSelIn([]); setRes(null); setServeHint(""); setAnim("idle");
     setCustIdx(i => { let n = i + 1; if (n >= custDeck.length) { setCustDeck(mkCust()); return 0; } return n; });
   };
 
-  const trackP = [{ icon: "🌱", track: pTrack, isP: true }, ...opps.map((o, i) => ({ icon: o.icon, track: aiTracks[i] || 0, isP: false }))];
+  const finishGame = (winnerIdx, rounds) => {
+    const outcome = gameOutcome(trackP, winnerIdx);
+    if (mode === "story" && outcome.playerWon) {
+      const idx = storyOppIdx;
+      doUnlock(idx);
+      setStoryResult(idx === 3 ? SEAL_OPP : STORY_OPPS[idx]);
+    }
+    setSuddenResult(rounds ? { winnerIdx, rounds } : null);
+    setSudden(null); setRes(null); setAnim("idle"); setPhase("end");
+  };
+
+  // 這一回合結束後會不會進加賽（給結果面板的按鍵文案用）
+  const willSudden = !sudden && gameOver && finalStanding(trackP).tie;
+
+  const nextRound = () => {
+    clearTimers();
+    const winners = res ? res.winners : [];
+    if (sudden) {
+      if (winners.length === 1) { finishGame(winners[0], sudden.round); return; }
+      if (sudden.round >= SUDDEN_MAX) {
+        // 上限了還是分不出來 → 比全場累計分數
+        const acc = accScores(hist, trackP.length);
+        const best = Math.max(...sudden.ids.map(i => acc[i]));
+        const top = sudden.ids.filter(i => acc[i] === best);
+        finishGame(top.length === 1 ? top[0] : null, sudden.round);
+        return;
+      }
+      dealNext();
+      setSudden({ ids: sudden.ids, round: sudden.round + 1 });
+      return;
+    }
+    if (gameOver) {
+      const st = finalStanding(trackP);
+      if (st.tie) {
+        dealNext();
+        setSudden({ ids: trackP.map((p, i) => i).filter(i => trackP[i].track === st.top), round: 1 });
+        return;
+      }
+      finishGame(null, 0);
+      return;
+    }
+    dealNext();
+  };
 
   // ══════════ LOADING ══════════
   if (phase === "loading") {
-    return (
-      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {lnk}
-        <div style={{ fontSize: sz.md, color: "#9a8b7a" }}>載入中⋯</div>
-      </div>
-    );
+    return <div className="shell shell--center"><div className="lbl">載入中⋯</div></div>;
   }
 
   // ══════════ TITLE ══════════
   if (phase === "title") {
     return (
-      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
-        {lnk}
-        <div style={{ textAlign: "center", maxWidth: mw }}>
-          <div style={{ fontSize: sz.xs, letterSpacing: "0.3em", color: "#9a8b7a", fontWeight: 600, marginBottom: "6px" }}>A CARD GAME BY A WANDERING SOUL</div>
-          <div style={{ fontFamily: FONT, fontSize: sz.title, fontWeight: 900, color: COL.brown, lineHeight: 1.2, letterSpacing: "0.06em" }}>最強咖啡師</div>
-          <div style={{ fontSize: sz.sm, color: COL.gold, marginTop: "4px", letterSpacing: "0.12em", fontWeight: 500, marginBottom: pad.lg }}>THE STRONGEST BARISTA</div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+      <Page
+        hero={<Hero eyebrow="A CARD GAME BY A WANDERING SOUL" title="最強咖啡師" subtitle="THE STRONGEST BARISTA" />}
+        body={
+          <div className="menulist">
             <MenuBtn onClick={() => { setMode("story"); setPhase("story_sel"); }}>
-              <div style={{ fontSize: sz.xxl }}>📖</div>
-              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>故事模式</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>與破曉的夥伴對戰，解鎖故事</div></div>
+              <div className="listbtn__icon">📖</div>
+              <div><div className="listbtn__name">故事模式</div><div className="listbtn__desc">與破曉的夥伴對戰，解鎖故事</div></div>
             </MenuBtn>
             <MenuBtn onClick={() => { setMode("vs"); setPhase("vs_sel"); }}>
-              <div style={{ fontSize: sz.xxl }}>⚔️</div>
-              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>對戰模式</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>2～4人，自選難度與對手</div></div>
+              <div className="listbtn__icon">⚔️</div>
+              <div><div className="listbtn__name">對戰模式</div><div className="listbtn__desc">2～4人，自選難度與對手</div></div>
             </MenuBtn>
             <MenuBtn onClick={() => setPhase("library")}>
-              <div style={{ fontSize: sz.xxl }}>📚</div>
-              <div><div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>故事集</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>閱讀已解鎖的故事（{ef.filter(Boolean).length}/{ef.length}）</div></div>
+              <div className="listbtn__icon">📚</div>
+              <div><div className="listbtn__name">故事集</div><div className="listbtn__desc">閱讀已解鎖的故事（{ef.filter(Boolean).length}/{ef.length}）</div></div>
             </MenuBtn>
           </div>
-
-          <div onClick={() => { if (!debugMode && !debugLocked && !showDebugPw) setShowDebugPw(true); }} style={{ marginTop: pad.lg, fontSize: sz.tiny, color: "#b8a893", lineHeight: 1.6, cursor: (!debugMode && !debugLocked && !showDebugPw) ? "pointer" : "default", userSelect: "none" }}>「要是有人喜歡遊玩我設計的遊戲就好了。」<br />—— 捧著紙盒的迷路靈魂</div>
-          {saving && <div style={{ fontSize: sz.tiny, color: COL.gold, marginTop: "4px" }}>儲存中⋯</div>}
-
-          {/* ── DEBUG (one-shot password) ── */}
-          {showDebugPw && !debugMode && !debugLocked && (
-            <div style={{ marginTop: pad.md, textAlign: "center" }}>
-              <div style={{ fontSize: sz.tiny, color: COL.gold, marginBottom: pad.xs, fontWeight: 600 }}>請輸入魔法咒語</div>
-              <div style={{ display: "flex", justifyContent: "center", gap: pad.xs, alignItems: "center" }}>
-                <input value={debugPw} onChange={e => setDebugPw(e.target.value)} autoFocus placeholder="⋯⋯" type="password" style={{ background: "#f5eedd", border: "1.5px solid #d4c4a8", borderRadius: "6px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontFamily: FONT, color: COL.brown, outline: "none", width: "140px", textAlign: "center" }} onKeyDown={e => { if (e.key === "Enter") { if (_ck(debugPw)) { setDebugMode(true); setShowDebugPw(false); } else { setDebugLocked(true); setShowDebugPw(false); setDebugPw(""); } }}} />
-                <button onClick={() => { setShowDebugPw(false); setDebugPw(""); }} style={{ background: "none", border: "none", color: "#c4b498", fontSize: sz.tiny, cursor: "pointer", fontFamily: FONT }}>✕</button>
+        }
+        foot={
+          <div className="center" style={{ color: "var(--faint)", fontSize: "var(--fs-xs)", lineHeight: 1.7 }}>
+            <div className="row" style={{ justifyContent: "center", gap: "var(--sp-2)", marginBottom: "var(--sp-3)", flexWrap: "wrap" }}>
+              <span className="lbl">出餐演出</span>
+              {[["full", "完整"], ["fast", "快速"], ["off", "關閉"]].map(([v, l]) => (
+                <button key={v} className={cx("btn", "btn--sm", animSpeed !== v && "btn--ghost")} onClick={() => setSpeed(v)}>{l}</button>
+              ))}
+            </div>
+            <div onClick={() => { if (!debugMode && !debugLocked && !showDebugPw) setShowDebugPw(true); }}
+              style={{ cursor: (!debugMode && !debugLocked && !showDebugPw) ? "pointer" : "default", userSelect: "none" }}>
+              「要是有人喜歡遊玩我設計的遊戲就好了。」<br />—— 捧著紙盒的迷路靈魂
+            </div>
+            {saving && <div style={{ color: "var(--gold)", marginTop: "var(--sp-1)" }}>儲存中⋯</div>}
+            {showDebugPw && !debugMode && !debugLocked && (
+              <div className="row" style={{ marginTop: "var(--sp-2)", justifyContent: "center", flexWrap: "wrap" }}>
+                <span style={{ color: "var(--gold)", fontWeight: 800 }}>請輸入魔法咒語</span>
+                <input value={debugPw} onChange={e => setDebugPw(e.target.value)} autoFocus placeholder="⋯⋯" type="password"
+                  style={{ background: "var(--paper2)", border: "1.5px solid var(--line)", borderRadius: "8px", padding: "var(--sp-1) var(--sp-3)", fontSize: "var(--fs-sm)", color: "var(--brown)", outline: "none", width: "180px", textAlign: "center" }}
+                  onKeyDown={e => { if (e.key === "Enter") { if (_ck(debugPw)) { setDebugMode(true); setShowDebugPw(false); } else { setDebugLocked(true); setShowDebugPw(false); setDebugPw(""); } } }} />
+                <button className="btn--link" onClick={() => { setShowDebugPw(false); setDebugPw(""); }}>✕</button>
               </div>
-            </div>
-          )}
-          {debugMode && (
-            <div style={{ marginTop: pad.sm, display: "flex", justifyContent: "center", gap: pad.sm, alignItems: "center" }}>
-              <div style={{ fontSize: sz.tiny, color: COL.green, fontWeight: 700 }}>🔧 DEBUG ON</div>
-              <button onClick={doReset} style={{ background: "transparent", color: COL.accent, border: `1.5px solid ${COL.accent}`, borderRadius: "8px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT }}>重置存檔</button>
-              <button onClick={() => { setDebugMode(false); }} style={{ background: "transparent", color: "#9a8b7a", border: `1.5px solid #d4c4a8`, borderRadius: "8px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT }}>關閉</button>
-            </div>
-          )}
-        </div>
-      </div>
+            )}
+            {debugMode && (
+              <div style={{ marginTop: "var(--sp-2)" }}>
+                <div className="row" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+                  <span style={{ color: "var(--green)", fontWeight: 900 }}>🔧 DEBUG ON</span>
+                  <button className="btn btn--sm btn--ghost" style={{ color: "var(--accent)", borderColor: "var(--accent)" }} onClick={doReset}>重置存檔</button>
+                  <button className="btn btn--sm btn--ghost" onClick={() => setReport(report ? null : ruleReport())}>規則檢查</button>
+                  <button className="btn btn--sm btn--ghost" onClick={() => { setDebugMode(false); setReport(null); }}>關閉</button>
+                </div>
+                {report && (
+                  <div className="panel scroll" style={{ marginTop: "var(--sp-2)", padding: "var(--sp-2) var(--sp-3)", maxHeight: "34vh", textAlign: "left" }}>
+                    <div style={{ fontSize: "var(--fs-tiny)", color: "var(--muted)", marginBottom: "var(--sp-1)" }}>
+                      窮舉 {report[0].n.toLocaleString()} 局面／客人 · 觸發率＝特能加分的比例
+                    </div>
+                    {report.map(r => (
+                      <div key={r.name} style={{ display: "flex", justifyContent: "space-between", gap: "var(--sp-2)", fontSize: "var(--fs-tiny)", padding: "1px 0", color: r.rate === 0 ? "var(--accent)" : "var(--brown)" }}>
+                        <span>{typeS[r.type].lbl}·{r.name}</span>
+                        <span className="nowrap">{r.rate.toFixed(1)}% · sp {r.lo}~{r.hi} · 最高 {r.best}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        }
+      />
     );
   }
 
   // ══════════ LIBRARY ══════════
   if (phase === "library") {
-    const items = [...STORY_OPPS.map((o, i) => ({ ...o, idx: i }))];
+    const items = STORY_OPPS.map((o, i) => ({ ...o, idx: i }));
     if (sealOpen || ef[3]) items.push({ ...SEAL_OPP, idx: 3 });
     return (
-      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
-        {lnk}
-        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
-          <div style={{ fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>📚 故事集</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+      <Page
+        hero={<Hero eyebrow="STORY ARCHIVE" title="故事集" subtitle={`已解鎖 ${ef.filter(Boolean).length}/${ef.length}`} icon="📚" />}
+        body={
+          <div className="cardgrid">
             {items.map(o => {
               const ok = ef[o.idx];
               return (
-                <button key={o.id} onClick={() => { if (ok) { setStoryResult(o); setPhase("story_view"); } }} style={{ ...crd, padding: `${pad.md}`, cursor: ok ? "pointer" : "default", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", opacity: ok ? 1 : 0.5 }}>
-                  <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{ok ? o.icon : "🔒"}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{ok ? o.name : "???"}</div>
-                    <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{ok ? "點擊閱讀故事" : "在故事模式中擊敗對手來解鎖"}</div>
+                <MenuBtn key={o.id} onClick={() => { if (ok) { setStoryResult(o); setPhase("story_view"); } }} className={cx(!ok && "is-locked")}>
+                  <div className="listbtn__icon" style={{ opacity: ok ? 1 : .55 }}>{ok ? o.icon : "🔒"}</div>
+                  <div className="grow">
+                    <div className="listbtn__name">{ok ? o.name : "???"}</div>
+                    <div className="listbtn__desc">{ok ? "點擊閱讀故事" : "在故事模式中擊敗對手來解鎖"}</div>
                   </div>
-                  {ok && <div style={{ background: COL.green, color: "#fff", borderRadius: "6px", padding: "2px 8px", fontSize: sz.tiny, fontWeight: 700 }}>✓</div>}
-                </button>
+                  {ok && <div className="pill">✓</div>}
+                </MenuBtn>
               );
             })}
           </div>
-          <button onClick={() => setPhase("title")} style={{ marginTop: pad.md, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回主選單</button>
-        </div>
-      </div>
+        }
+        foot={<div className="footbar"><span>已解鎖的故事可以在這裡重讀。</span><button className="btn btn--sm" onClick={() => setPhase("title")}>← 返回主選單</button></div>}
+      />
     );
   }
 
@@ -597,217 +1275,276 @@ function Game() {
     const idx = storyResult.storyIdx;
     const text = ef[idx] ? _dec(_S[idx]) : "";
     return (
-      <div style={{ ...paperBg, minHeight: "100dvh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: pad.lg, overflowY: "auto" }}>
-        {lnk}
-        <div ref={storyScrollRef} style={{ ...crd, maxWidth: mw, width: "100%", padding: pad.lg, textAlign: "center", margin: "auto 0", maxHeight: `calc(100dvh - (${pad.lg} * 2))`, overflowY: "auto" }}>
-          <div style={{ fontSize: "clamp(2rem,6vw,2.5rem)", marginBottom: "8px" }}>{storyResult.icon}</div>
-          <div style={{ fontFamily: TFONT, fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>{storyResult.name}的故事</div>
-          <div style={{ fontSize: sz.md, color: "#7a6b5a", lineHeight: 1.8, marginBottom: pad.lg, textAlign: "left" }}>
-            {text.split("\n").map((line, i) => {
-              const trimmed = line.trim();
-              const isStoryTitle = ["繽紛", "心意", "幸運星", "後記"].includes(trimmed);
-              return (
-                <div key={`${trimmed || "line"}-${i}`} style={{ fontWeight: isStoryTitle ? 700 : 400, textAlign: isStoryTitle ? "center" : "left" }}>
-                  {line || "\u00A0"}
-                </div>
-              );
-            })}
+      <Page
+        hero={<Hero eyebrow="UNLOCKED STORY" title={`${storyResult.name}的故事`} subtitle="破曉之後留下的片段" icon={storyResult.icon} />}
+        body={
+          <div ref={storyScrollRef} className="panel scroll" style={{ padding: "var(--sp-5) var(--sp-4)", height: "100%" }}>
+            <div className="story">
+              {text.split("\n").map((line, i) => {
+                const trimmed = line.trim();
+                const isTitle = ["繽紛", "心意", "幸運星", "後記"].includes(trimmed);
+                return <div key={`${trimmed || "line"}-${i}`} className={cx(isTitle && "story__t")}>{line || " "}</div>;
+              })}
+            </div>
           </div>
-          <button onClick={() => setPhase("library")} style={mkB()}>返回故事集</button>
-        </div>
-      </div>
+        }
+        foot={<div className="footbar"><span>長篇故事在框內捲動。</span><button className="btn btn--sm" onClick={() => setPhase("library")}>返回故事集</button></div>}
+      />
     );
   }
 
   // ══════════ STORY SELECT ══════════
   if (phase === "story_sel") {
-    const items = [...STORY_OPPS.map((o, i) => ({ ...o, i }))];
+    const items = STORY_OPPS.map((o, i) => ({ ...o, i }));
     if (sealOpen) items.push({ ...SEAL_OPP, i: 3 });
     return (
-      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
-        {lnk}
-        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
-          <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "4px", fontWeight: 600 }}>📖 故事模式</div>
-          <div style={{ fontSize: sz.xl, fontWeight: 900, color: COL.brown, marginBottom: pad.md }}>選擇對手</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: pad.sm }}>
+      <Page
+        hero={<Hero eyebrow="STORY MODE" title="選擇對手" subtitle="擊敗對手，解鎖破曉故事" icon="📖" />}
+        body={
+          <div className="cardgrid">
             {items.map(o => (
-              <button key={o.id} onClick={() => { setStoryOppIdx(o.i); initGame([o], o.diff, 6); setMode("story"); }} style={{ ...crd, padding: `${pad.md} ${pad.card}`, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "10px", position: "relative" }}>
-                <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{o.icon}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: sz.lg, color: COL.brown }}>{o.name}</div>
-                  <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{o.desc}</div>
+              <MenuBtn key={o.id} onClick={() => { setStoryOppIdx(o.i); setMode("story"); initGame([o], o.diff, 6); }}>
+                <div className="listbtn__icon">{o.icon}</div>
+                <div className="grow">
+                  <div className="listbtn__name">{o.name}</div>
+                  <div className="listbtn__desc">{o.desc}</div>
                 </div>
-                {ef[o.i] && <div style={{ background: COL.green, color: "#fff", borderRadius: "6px", padding: "2px 8px", fontSize: sz.tiny, fontWeight: 700, flexShrink: 0 }}>✓ 已解鎖</div>}
-              </button>
+                {ef[o.i] && <div className="pill">✓ 已解鎖</div>}
+              </MenuBtn>
             ))}
           </div>
-          {!sealOpen && <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginTop: "10px" }}>通關全部對手後，將有特別挑戰⋯⋯</div>}
-          <button onClick={() => setPhase("title")} style={{ marginTop: pad.md, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回</button>
-        </div>
-      </div>
+        }
+        foot={<div className="footbar"><span>{sealOpen ? "特別挑戰已開放。" : "通關全部對手後，將有特別挑戰⋯⋯"}</span><button className="btn btn--sm" onClick={() => setPhase("title")}>← 返回</button></div>}
+      />
     );
   }
 
   // ══════════ VS SELECT ══════════
   if (phase === "vs_sel") {
     const avail = VS_OPPS.map(o => ({ ...o, isLocked: o.locked && !ef[3] }));
-    const toggleOpp = idx => { if (avail[idx].isLocked) return; setVsOppSel(prev => { if (prev.includes(idx)) return prev.length > 1 ? prev.filter(x => x !== idx) : prev; if (prev.length >= 3) return prev; return [...prev, idx]; }); };
+    const toggleOpp = idx => {
+      if (avail[idx].isLocked) return;
+      setVsOppSel(prev => {
+        if (prev.includes(idx)) return prev.length > 1 ? prev.filter(x => x !== idx) : prev;
+        if (prev.length >= 3) return prev;
+        return [...prev, idx];
+      });
+    };
     const nP = vsOppSel.length + 1;
     const goalN = nP === 2 ? 6 : nP === 3 ? 5 : 4;
     return (
-      <div style={{ ...paperBg, minHeight: "100vh", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: pad.lg }}>
-        {lnk}
-        <div style={{ textAlign: "center", maxWidth: mw, width: "100%" }}>
-          <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "4px", fontWeight: 600 }}>⚔️ 對戰模式</div>
-          <div style={{ fontSize: sz.lg, fontWeight: 900, color: COL.brown, marginBottom: pad.sm }}>選擇對手（1～3位）</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: pad.xs, marginBottom: pad.md }}>
-            {avail.map((o, i) => (
-              <button key={o.id} onClick={() => toggleOpp(i)} disabled={o.isLocked} style={{ ...crd, padding: `${pad.sm} ${pad.card}`, cursor: o.isLocked ? "not-allowed" : "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: "8px", outline: vsOppSel.includes(i) ? "2.5px solid " + COL.gold : "none", opacity: o.isLocked ? 0.4 : 1, background: vsOppSel.includes(i) ? "#f5eedd" : "#fffef7" }}>
-                <div style={{ fontSize: sz.xxl, flexShrink: 0 }}>{o.icon}</div>
-                <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown }}>{o.name}</div><div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{o.isLocked ? "🔒 故事模式全通關後解鎖" : o.desc}</div></div>
-                {vsOppSel.includes(i) && <div style={{ background: COL.gold, color: "#fff", borderRadius: "50%", width: "18px", height: "18px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.5rem", fontWeight: 700 }}>✓</div>}
-              </button>
-            ))}
+      <Page
+        hero={<Hero eyebrow="VS MODE" title="選擇對手" subtitle={`${nP}人 · ${goalN}分即勝 · ${DIFFS[vsDiff].name}`} icon="⚔️" />}
+        body={
+          <div className="col" style={{ gap: "var(--sp-4)" }}>
+            <div className="cardgrid">
+              {avail.map((o, i) => (
+                <MenuBtn key={o.id} onClick={() => toggleOpp(i)} disabled={o.isLocked} className={cx(vsOppSel.includes(i) && "is-on")}>
+                  <div className="listbtn__icon">{o.icon}</div>
+                  <div className="grow">
+                    <div className="listbtn__name">{o.name}</div>
+                    <div className="listbtn__desc">{o.isLocked ? "🔒 故事模式全通關後解鎖" : o.desc}</div>
+                  </div>
+                  {vsOppSel.includes(i) && <div className="pill pill--gold">✓</div>}
+                </MenuBtn>
+              ))}
+            </div>
+            <div>
+              <div className="lbl" style={{ marginBottom: "var(--sp-2)" }}>難度選擇</div>
+              <div className="chips">
+                {DIFFS.map((d, i) => (
+                  <button key={d.id} className={cx("panel", "bbtn", vsDiff === i && "is-on")} onClick={() => setVsDiff(i)}>
+                    <div className="bbtn__name" style={{ fontSize: "var(--fs-sm)" }}>{d.name}</div>
+                    <div className="listbtn__desc">{d.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div style={{ fontSize: sz.md, fontWeight: 700, color: COL.brown, marginBottom: pad.xs }}>難度選擇</div>
-          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap", marginBottom: pad.md }}>
-            {DIFFS.map((d, i) => (
-              <button key={d.id} onClick={() => setVsDiff(i)} style={{ ...crd, padding: `${pad.xs} ${pad.sm}`, cursor: "pointer", outline: vsDiff === i ? "2.5px solid " + COL.gold : "none", background: vsDiff === i ? "#f5eedd" : "#fffef7", textAlign: "center" }}>
-                <div style={{ fontWeight: 700, fontSize: sz.sm, color: COL.brown }}>{d.name}</div>
-                <div style={{ fontSize: sz.tiny, color: "#7a6b5a" }}>{d.desc}</div>
-              </button>
-            ))}
+        }
+        foot={
+          <div className="footbar">
+            <button className="btn btn--sm btn--ghost" onClick={() => setPhase("title")}>← 返回</button>
+            <button className="btn" onClick={() => initGame(vsOppSel.map(i => avail[i]), DIFFS[vsDiff].pool, goalN)}>開始！</button>
           </div>
-          <div style={{ fontSize: sz.xs, color: "#9a8b7a", marginBottom: pad.sm }}>{nP}人 · {goalN}分即勝 · {DIFFS[vsDiff].name}</div>
-          <button onClick={() => initGame(vsOppSel.map(i => avail[i]), DIFFS[vsDiff].pool, goalN)} style={{ ...mkB(), padding: `${pad.sm} clamp(20px,5vw,30px)` }}>開始！</button>
-          <div><button onClick={() => setPhase("title")} style={{ marginTop: pad.sm, background: "none", border: "none", color: "#9a8b7a", fontSize: sz.sm, cursor: "pointer", fontFamily: FONT }}>← 返回</button></div>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
   // ══════════ PLAYING ══════════
-  const preview = selDr && selTp && selIn.length >= 1 ? resolve(selDr, selTp, pHand.filter(c => selIn.includes(c.uid))) : null;
+  const selIngs = selIn.map(u => pHand.find(c => c.uid === u)).filter(Boolean);
+  const preview = selDr && selTp && selIngs.length >= 1 ? resolve(selDr, selTp, selIngs).tags : null;
   const effL = selIn.length === 1 ? "+2" : selIn.length === 2 ? "+1" : selIn.length === 3 ? "+0" : "";
+  const showScore = anim === "score" || anim === "result";
+  const showResult = anim === "result";
 
   return (
-    <div style={{ ...paperBg, fontFamily: FONT, display: "flex", flexDirection: "column", minHeight: "100dvh", maxHeight: "100dvh", overflow: "hidden", position: "relative" }}>
-      {lnk}
-
-      {/* Header */}
-      <div style={{ padding: `${pad.xs} ${pad.sm}`, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px dashed #d4c4a8", flexShrink: 0, gap: pad.sm }}>
-        <div style={{ fontSize: sz.md, fontWeight: 900, color: COL.brown }}>最強咖啡師</div>
-        <div style={{ display: "flex", alignItems: "center", gap: pad.xs }}>
-          <TrackBars players={trackP} goal={goal} />
-          <button onClick={exitToTitle} style={{ background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", borderRadius: "999px", padding: `${pad.xs} ${pad.sm}`, fontSize: sz.tiny, fontWeight: 700, cursor: "pointer", fontFamily: FONT, whiteSpace: "nowrap" }}>退出主目錄</button>
-        </div>
+    <div className="shell">
+      <div className="topbar">
+        <div className="topbar__title">最強咖啡師</div>
+        <button className="btn btn--ghost btn--sm" onClick={exitToTitle}>退出主目錄</button>
       </div>
 
-      {/* Customer */}
-      <div style={{ padding: `${pad.xs} ${pad.sm} ${pad.xs}`, flexShrink: 0 }}><CustCard c={curCust} /></div>
+      {sudden && (
+        <div className="suddenbar">
+          ⚔️ 加賽 第 {sudden.round} 回合 · {sudden.ids.map(i => trackP[i].icon).join(" ")} 並列爭冠{inSudden ? "" : "（時葉已無緣）"}
+        </div>
+      )}
 
-      {/* AI hands */}
-      <div style={{ padding: `1px ${pad.sm}`, flexShrink: 0, display: "flex", gap: pad.sm, flexWrap: "wrap" }}>
-        {opps.map((o, i) => (
-          <div key={i}>
-            <div style={{ fontSize: sz.tiny, color: "#9a8b7a", fontWeight: 600, marginBottom: "1px" }}>{o.icon} {o.name}</div>
-            <div style={{ display: "flex", gap: "1px" }}>
-              {(aiHands[i] || []).map((_, j) => <div key={j} style={{ width: "clamp(18px,4.5vw,24px)", height: "clamp(22px,5.5vw,30px)", borderRadius: "3px", background: "linear-gradient(135deg,#e4d8c4,#d4c4a8)", border: "1px solid #c4b498", display: "flex", alignItems: "center", justifyContent: "center", fontSize: sz.tiny, color: "#b8a893" }}>?</div>)}
+      <div className="play">
+        <div className="play__side">
+          <div className="panel play__track" style={{ padding: "var(--sp-2) var(--sp-3)" }}>
+            <TrackBars players={trackP} goal={goal} active={sudden ? sudden.ids : null} />
+          </div>
+          <div className="play__cust"><CustCard c={curCust} /></div>
+          <div className={cx("play__opps", "opps", opps.length > 1 && "opps--many")}>
+            {opps.map((o, i) => (
+              <div className="panel opp" key={i}>
+                <div className="opp__name">{o.icon} {o.name}</div>
+                <div className="opp__backs">
+                  {(aiHands[i] || []).map((_, j) => <div className="opp__back" key={j}>?</div>)}
+                </div>
+                <span className="opp__count">×{(aiHands[i] || []).length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="play__stage">
+          <div>
+            <div className="lbl center picker__lbl" style={{ marginBottom: "var(--sp-1)" }}>基底選擇</div>
+            <div className="picker">
+              <div className="picker__grp">{DRINKS.map(d => <BBtn key={d.id} item={d} sel={selDr} onClick={pickDr} />)}</div>
+              <span className="plus">＋</span>
+              <div className="picker__grp">{TEMPS.map(t => <BBtn key={t.id} item={t} sel={selTp} onClick={pickTp} />)}</div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Base + Hand + serve (combined bottom section) */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: `0 ${pad.xs} calc(${pad.sm} + env(safe-area-inset-bottom, 0px) + 14px)`, minHeight: 0, overflow: "auto" }}>
-        {/* Base selection */}
-        <div style={{ flexShrink: 0, padding: `${pad.xs} 0 1px` }}>
-          <div style={{ fontSize: sz.tiny, color: "#9a8b7a", fontWeight: 600, marginBottom: "2px", textAlign: "center" }}>基底選擇</div>
-          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
-            {DRINKS.map(d => <BBtn key={d.id} item={d} sel={selDr} onClick={pickDr} />)}
-            <span style={{ color: "#d4c4a8", fontWeight: 700, fontSize: sz.sm }}>＋</span>
-            {TEMPS.map(t => <BBtn key={t.id} item={t} sel={selTp} onClick={pickTp} />)}
-          </div>
         </div>
 
-        {/* Ingredients */}
-        <div style={{ flexShrink: 0, marginTop: pad.xs }}>
-          <div style={{ textAlign: "center", fontSize: sz.tiny, color: "#9a8b7a", marginBottom: "2px", fontWeight: 600 }}>
-            🌱 食材（{selIn.length}/3）{effL && <span style={{ color: COL.gold, marginLeft: "4px" }}>效率{effL}</span>}
+        <div className="play__serve">
+          <div className="panel counter">
+            <div className="counter__cup">
+              <span>{selDr ? selDr.icon : "❔"}</span>
+              <span>{selTp ? selTp.icon : "❔"}</span>
+              <span className="plus">＋</span>
+              {[0, 1, 2].map(i => (
+                <div key={i} className={cx("counter__slot", selIngs[i] && "is-filled")}>{selIngs[i] ? selIngs[i].icon : ""}</div>
+              ))}
+            </div>
+            {!inSudden
+              ? <div className="counter__hint">這場加賽由 {sudden.ids.map(i => trackP[i].icon + trackP[i].name).join(" 與 ")} 決勝負</div>
+              : serveHint
+                ? <div className="counter__warn">{serveHint}</div>
+                : preview
+                  ? <><div className="lbl">預覽 · 食材 {selIn.length}/3 · 效率{effL}</div><TList tags={preview} /></>
+                  : <div className="counter__hint">選 1 個基底 ＋ 1 個溫度 ＋ 1～3 張食材</div>}
           </div>
-          <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap", marginBottom: pad.xs }}>
-            {pHand.map(c => <ICard key={c.uid} c={c} selected={selIn.includes(c.uid)} onClick={() => toggleIn(c.uid)} disabled={selIn.length >= 3} />)}
-          </div>
+          {inSudden
+            ? <button className="btn btn--lg" onClick={tryServe} disabled={anim !== "idle"}>出餐</button>
+            : <button className="btn btn--lg" onClick={watchSudden} disabled={anim !== "idle"}>看加賽結果</button>}
         </div>
 
-        {preview && <div style={{ textAlign: "center", marginBottom: pad.xs, flexShrink: 0 }}><div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginBottom: "1px" }}>預覽</div><TList tags={preview} /></div>}
-        {serveHint && <div style={{ textAlign: "center", fontSize: sz.tiny, color: COL.accent, fontWeight: 600, marginBottom: "2px", flexShrink: 0 }}>{serveHint}</div>}
-        <div style={{ textAlign: "center", flexShrink: 0 }}><button onClick={tryServe} style={mkB(canServe || true)}>出餐</button></div>
+        <div className="play__hand">
+          <Hand cards={pHand} selected={selIn} onToggle={toggleIn} locked={anim !== "idle" || !inSudden} flying={anim !== "idle"} />
+        </div>
       </div>
 
-      {/* Round result */}
-      {res && (
-        <Overlay>
-          <div style={{ fontSize: sz.xxl, marginBottom: "1px" }}>{res.customer.icon}</div>
-          <div style={{ fontWeight: 700, fontSize: sz.md, color: COL.brown, marginBottom: pad.sm }}>{res.customer.name}</div>
-          <div style={{ display: "flex", gap: pad.xs, marginBottom: pad.sm, justifyContent: "center", flexWrap: "wrap" }}>
-            {res.all.map((p, i) => {
-              const isW = res.winIdx === i;
-              return (
-                <div key={i} style={{ flex: "1 1 0", minWidth: "clamp(60px,16vw,75px)", maxWidth: "clamp(85px,24vw,115px)", background: isW ? (p.isP ? "#e8f0e4" : "#f0e8e4") : "#f7eed8", borderRadius: "7px", padding: `${pad.xs} ${pad.xs}`, border: isW ? `2px solid ${p.isP ? "#9ab893" : "#b8a093"}` : "1px solid #e4d8c4" }}>
-                  <div style={{ fontSize: sz.lg }}>{p.icon}</div>
-                  <div style={{ fontSize: sz.tiny, fontWeight: 700, color: COL.brown }}>{p.name}</div>
-                  <div style={{ fontSize: "clamp(0.4rem,1vw,0.48rem)", color: "#9a8b7a", margin: "1px 0" }}>{p.drink.icon}{p.temp.icon}×{p.ings.length}</div>
-                  <TList tags={p.result.tags} />
-                  <SBrk r={p.result} />
-                  {!p.result.ko && !p.result.bust && <div style={{ fontSize: sz.xl, fontWeight: 900, color: isW ? (p.isP ? COL.green : COL.accent) : COL.brown }}>{p.result.total}</div>}
+      {/* 比牌 · 計分演出 */}
+      {res && anim !== "idle" && anim !== "serve" && (
+        <Overlay onBackdrop={showResult ? undefined : skipAnim}>
+          <div className="showdown">
+            <div className="showdown__side">
+              {res.sudden > 0 && <div style={{ fontSize: "var(--fs-xs)", fontWeight: 900, color: "var(--accent)", marginBottom: "var(--sp-1)" }}>⚔️ 加賽第 {res.sudden} 回合</div>}
+              <div style={{ fontSize: "var(--fs-2xl)", lineHeight: 1.1 }}>{res.customer.icon}</div>
+              <div className="cust__name">{res.customer.name}</div>
+              {showResult ? (
+                <div className="rise">
+                  {res.koAdv.some(k => k > 0) && (
+                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent)", fontWeight: 800, margin: "var(--sp-2) 0" }}>
+                      🦭 出局懲罰！{res.all.map((p, i) => res.koAdv[i] > 0 ? `${p.icon}+${res.koAdv[i]}格 ` : "").join("")}
+                    </div>
+                  )}
+                  <div style={{ fontWeight: 900, fontSize: "var(--fs-lg)", margin: "var(--sp-3) 0", color: res.winners.length === 1 ? (res.all[res.winners[0]].isP ? "var(--green)" : "var(--accent)") : "var(--gold)" }}>
+                    {res.winners.length === 0
+                      ? "全員出局！無人得分。"
+                      : res.winners.length === 1
+                        ? `${res.all[res.winners[0]].icon} ${res.all[res.winners[0]].name}的飲品最受歡迎！`
+                        : res.sudden > 0
+                          ? `${res.winners.map(i => res.all[i].icon).join(" ")} 仍然平手！`
+                          : `${res.winners.map(i => res.all[i].icon + res.all[i].name).join(" · ")} 並列最高分，各得 1 格！`}
+                  </div>
+                  <div className="lbl" style={{ marginBottom: "var(--sp-3)" }}>{trackP.map(p => `${p.icon}${p.track}`).join(" · ")}</div>
+                  <button className="btn" onClick={nextRound}>
+                    {sudden
+                      ? (res.winners.length === 1 ? "查看結果" : sudden.round >= SUDDEN_MAX ? "比累計分數" : "再加賽一回合")
+                      : willSudden ? "⚔️ 進入加賽" : gameOver ? "查看結果" : "下一位客人"}
+                  </button>
                 </div>
-              );
-            })}
+              ) : (
+                <div className="skiphint">點一下可跳過演出</div>
+              )}
+            </div>
+            <div className="cups">
+              {res.all.map((p, i) => p.result && (
+                <Cup key={i} p={p} i={i} isWin={showResult && res.winners.includes(i)} showScore={showScore} countUp={anim === "score"} flip={anim === "reveal"} />
+              ))}
+            </div>
           </div>
-          {res.koAdv.some(k => k > 0) && <div style={{ fontSize: sz.tiny, color: COL.accent, fontWeight: 700, marginBottom: "3px" }}>🦭 出局懲罰！{res.all.map((p, i) => res.koAdv[i] > 0 ? `${p.icon}+${res.koAdv[i]}格 ` : "").join("")}</div>}
-          <div style={{ fontWeight: 700, fontSize: sz.sm, color: res.winIdx >= 0 ? (res.all[res.winIdx].isP ? COL.green : COL.accent) : COL.gold, marginBottom: "3px" }}>
-            {res.winIdx >= 0 ? `${res.all[res.winIdx].icon} ${res.all[res.winIdx].name}的飲品最受歡迎！` : "平手！無人得分。"}
-          </div>
-          <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginBottom: pad.sm }}>{trackP.map(p => `${p.icon}${p.track}`).join(" · ")}</div>
-          <button onClick={nextRound} style={mkB()}>{pTrack >= goal || aiTracks.some(t => t >= goal) ? "查看結果" : "下一位客人"}</button>
         </Overlay>
       )}
 
-      {/* End */}
+      {/* 終局 */}
       {phase === "end" && (() => {
-        const allP = [{ icon: "🌱", name: "時葉", track: pTrack, isP: true }, ...opps.map((o, i) => ({ icon: o.icon, name: o.name, track: aiTracks[i], isP: false, opp: o }))];
-        const winner = allP.reduce((a, b) => a.track >= b.track ? a : b);
-        const pWon = winner.isP;
+        const st = gameOutcome(trackP, suddenResult ? suddenResult.winnerIdx : null);
         return (
           <Overlay>
-            <div style={{ fontSize: sz.xs, color: "#9a8b7a", letterSpacing: "0.15em", marginBottom: "3px", fontWeight: 600 }}>今晚的營業結束了</div>
-            <div style={{ fontFamily: TFONT, fontSize: sz.xl, fontWeight: 900, color: pWon ? COL.green : COL.accent, margin: `4px 0 ${pad.sm}` }}>
-              {pWon ? "☀ 時葉 迎來了破曉！" : `${winner.icon} ${winner.name} 迎來了破曉⋯`}
-            </div>
-            <div style={{ display: "flex", justifyContent: "center", gap: pad.md, marginBottom: pad.sm, flexWrap: "wrap" }}>
-              {allP.map((p, i) => <div key={i}><div style={{ fontSize: sz.tiny, color: "#9a8b7a" }}>{p.icon} {p.name}</div><div style={{ fontSize: sz.xxl, fontWeight: 900, color: COL.brown }}>{p.track}</div></div>)}
-            </div>
-            {mode === "story" && pWon && storyResult && (
-              <div style={{ ...crd, padding: pad.md, marginBottom: pad.sm, background: "#f7eed8" }}>
-                <div style={{ fontSize: sz.sm, fontWeight: 700, color: COL.gold, marginBottom: "4px" }}>🔓 故事解鎖！</div>
-                <div style={{ fontSize: sz.xs, color: "#7a6b5a" }}>{storyResult.icon}「{storyResult.loseQ}」</div>
-                <div style={{ fontSize: sz.tiny, color: "#9a8b7a", marginTop: "4px" }}>可在主選單「📚 故事集」中閱讀</div>
-              </div>
-            )}
-            {!pWon && winner.opp && <div style={{ fontSize: sz.md, color: "#7a6b5a", fontStyle: "italic", margin: `4px 0 ${pad.sm}` }}>{winner.icon}「{winner.opp.winQ || ""}」</div>}
-            <div style={{ background: "#f7eed8", borderRadius: "7px", padding: `${pad.xs} ${pad.sm}`, marginBottom: pad.sm, textAlign: "left", maxHeight: "clamp(75px,20vw,110px)", overflowY: "auto" }}>
-              {hist.map((h, i) => (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: sz.tiny, color: COL.brown, padding: "2px 0", borderBottom: i < hist.length - 1 ? "1px dashed #e4d8c4" : "none" }}>
-                  <span>{h.customer.icon} {h.customer.name}</span>
-                  <span style={{ fontWeight: 700, color: h.winIdx >= 0 ? (h.all[h.winIdx].isP ? COL.green : COL.accent) : "#9a8b7a" }}>{h.winIdx >= 0 ? h.all[h.winIdx].icon : "—"}</span>
+            <div className="showdown">
+              <div className="showdown__side">
+                <div className="lbl" style={{ letterSpacing: ".15em" }}>今晚的營業結束了</div>
+                {suddenResult && <div style={{ fontSize: "var(--fs-xs)", fontWeight: 900, color: "var(--accent)", marginTop: "var(--sp-1)" }}>⚔️ 加賽 {suddenResult.rounds} 回合後——</div>}
+                <div style={{ fontFamily: "var(--tfont)", fontSize: "var(--fs-xl)", fontWeight: 900, margin: "var(--sp-2) 0 var(--sp-3)", color: st.tie ? "var(--gold)" : (st.playerWon ? "var(--green)" : "var(--accent)") }}>
+                  {st.tie ? "☀ 平手！無人迎來破曉。" : (st.playerWon ? "☀ 時葉 迎來了破曉！" : `${st.winner.icon} ${st.winner.name} 迎來了破曉⋯`)}
                 </div>
-              ))}
+                {mode === "story" && st.playerWon && storyResult && (
+                  <div className="panel" style={{ padding: "var(--sp-3)", marginBottom: "var(--sp-3)" }}>
+                    <div style={{ fontSize: "var(--fs-md)", fontWeight: 900, color: "var(--gold)" }}>🔓 故事解鎖！</div>
+                    <div style={{ fontSize: "var(--fs-sm)", color: "var(--ink)" }}>{storyResult.icon}「{storyResult.loseQ}」</div>
+                    <div className="lbl" style={{ marginTop: "4px" }}>可在主選單「📚 故事集」中閱讀</div>
+                  </div>
+                )}
+                {!st.tie && !st.playerWon && st.winner.opp && (
+                  <div style={{ fontSize: "var(--fs-md)", color: "var(--ink)", fontStyle: "italic", marginBottom: "var(--sp-3)" }}>
+                    {st.winner.icon}「{st.winner.opp.winQ || ""}」
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="row" style={{ justifyContent: "center", gap: "var(--sp-3)", marginBottom: "var(--sp-3)", flexWrap: "wrap" }}>
+                  {trackP.map((p, i) => (
+                    <div className="panel" key={i} style={{ padding: "var(--sp-2) var(--sp-3)", minWidth: "84px" }}>
+                      <div className="lbl">{p.icon} {p.name}</div>
+                      <div style={{ fontSize: "var(--fs-2xl)", fontWeight: 900, color: "var(--brown)" }}>{p.track}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="scroll" style={{ background: "var(--cream)", borderRadius: "var(--radius)", padding: "var(--sp-2) var(--sp-3)", maxHeight: "28vh", textAlign: "left" }}>
+                  {hist.map((h, i) => (
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--fs-xs)", color: "var(--brown)", padding: "3px 0", borderBottom: i < hist.length - 1 ? "1px dashed var(--line2)" : "none" }}>
+                      <span>{h.sudden ? "⚔️ " : ""}{h.customer.icon} {h.customer.name}</span>
+                      <span style={{ fontWeight: 800, color: h.winners.length === 1 ? (h.all[h.winners[0]].isP ? "var(--green)" : "var(--accent)") : "var(--muted)" }}>
+                        {h.winners.length ? h.winners.map(i => h.all[i].icon).join(" ") : "—"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div style={{ display: "flex", gap: pad.xs, justifyContent: "center", flexWrap: "wrap" }}>
-              <button onClick={() => setPhase(mode === "story" ? "story_sel" : "vs_sel")} style={{ ...mkB(), background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", boxShadow: "none" }}>{mode === "story" ? "返回故事" : "選對手"}</button>
-              <button onClick={() => initGame(opps, diffPool, goal)} style={mkB()}>再來一局</button>
-              <button onClick={() => setPhase("title")} style={{ ...mkB(), background: "transparent", color: COL.gold, border: "1.5px solid #d4c4a8", boxShadow: "none" }}>主選單</button>
+            <div className="row" style={{ justifyContent: "center", marginTop: "var(--sp-4)", flexWrap: "wrap" }}>
+              <button className="btn btn--sm btn--ghost" onClick={() => setPhase(mode === "story" ? "story_sel" : "vs_sel")}>{mode === "story" ? "返回故事" : "選對手"}</button>
+              <button className="btn btn--sm" onClick={() => initGame(opps, diffPool, goal)}>再來一局</button>
+              <button className="btn btn--sm btn--ghost" onClick={exitToTitle}>主選單</button>
             </div>
           </Overlay>
         );
@@ -815,7 +1552,6 @@ function Game() {
     </div>
   );
 }
-
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(React.createElement(Game));
