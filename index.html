@@ -563,7 +563,7 @@ function counts(a) { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); retur
    ・風味種類  = 相異風味數
    ・食材風味  = 只由食材帶來、且沒被抵銷掉的風味（m.iTags） */
 const CL = [
-  { name:"老婆婆與黑貓",icon:"👵",type:"living",likes:["苦","暖"],dislikes:["酸"],sp:{d:"[苦]×2→+2",f:t=>ct(t,"苦")>=2?2:0},line:"老位子，黑咖啡就好。" },
+  { name:"銀髮老婆婆",icon:"👵",type:"living",likes:["苦","暖"],dislikes:["酸"],sp:{d:"[苦]×2→+2",f:t=>ct(t,"苦")>=2?2:0},line:"總是勞煩你們幫忙準備兩份餐點呢......" },
   { name:"年輕男大學生",icon:"🧑‍🎓",type:"living",likes:["冷","甜"],dislikes:["苦"],sp:{d:"[冷][甜]×2→+2",f:t=>ct(t,"冷")>=1&&ct(t,"甜")>=2?2:0},line:"有冰的嗎？甜一點！" },
   { name:"疲憊的上班族",icon:"👔",type:"living",likes:["苦","濃"],dislikes:["花"],sp:{d:"[苦][濃][熱]→+3",f:t=>ct(t,"苦")>=1&&ct(t,"濃")>=1&&ct(t,"熱")>=1?3:0},line:"⋯來杯最濃的。" },
   { name:"散步中的情侶",icon:"👫",type:"living",likes:["甜","花"],dislikes:["苦"],sp:{d:"[花]×2→+2",f:t=>ct(t,"花")>=2?2:0},line:"來兩杯一樣的吧～" },
