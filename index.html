@@ -144,6 +144,7 @@
     .hero__icon { font-size:var(--fs-2xl); line-height:1; margin-bottom:var(--sp-2); }
     .hero__eyebrow { font-size:var(--fs-tiny); letter-spacing:.26em; color:var(--muted); font-weight:800; margin-bottom:var(--sp-1); }
     .hero__title { font-size:var(--fs-title); font-weight:900; color:var(--brown); line-height:1.1; letter-spacing:.04em; }
+    .hero__title--secret { user-select:none; touch-action:manipulation; }
     .hero__sub { font-size:var(--fs-sm); color:var(--gold); margin-top:var(--sp-1); letter-spacing:.1em; font-weight:700; }
     @media (min-width:768px) { .hero__icon { font-size:clamp(3rem,5vw,5rem); margin-bottom:var(--sp-4); } }
 
@@ -229,6 +230,9 @@
     .cust__name { font-weight:900; font-size:var(--fs-lg); color:var(--brown); }
     .cust__line { font-size:var(--fs-xs); color:var(--ink); font-style:italic; margin-top:1px; }
     .cust__pref { display:flex; gap:var(--sp-1); flex-wrap:wrap; align-items:center; margin-top:var(--sp-2); }
+    .pref-label { display:inline-flex; align-items:center; border-radius:99px; padding:1px 7px; font-size:var(--fs-xs); font-weight:900; line-height:1.65; }
+    .pref-label--like { color:var(--green); background:rgba(90,138,80,.12); border:1px solid rgba(90,138,80,.3); }
+    .pref-label--dislike { color:var(--accent); background:rgba(184,92,56,.1); border:1px solid rgba(184,92,56,.28); margin-left:var(--sp-1); }
     .cust__sp { font-size:var(--fs-xs); color:var(--accent); margin-top:var(--sp-2); font-weight:800; white-space:pre-line; line-height:1.5; }
     @media (min-width:768px) { .cust { padding:var(--sp-4); gap:var(--sp-4); } }
 
@@ -325,6 +329,13 @@
     .name-input:focus { outline:2px solid var(--gold); outline-offset:2px; }
     .name-form .btn:disabled { opacity:.45; cursor:not-allowed; }
     .name-actions { display:flex; justify-content:center; gap:var(--sp-3); }
+    .dialog-kicker { font-size:var(--fs-tiny); color:var(--gold); font-weight:900; letter-spacing:.16em; }
+    .dialog-title { font-family:var(--tfont); font-size:var(--fs-xl); font-weight:900; color:var(--brown); }
+    .dialog-copy { color:var(--ink); font-size:var(--fs-sm); line-height:1.75; text-align:center; }
+    .story-link { display:inline-block; color:inherit; text-decoration:none; border-radius:6px; padding:2px 5px; transition:color var(--t-fast), background var(--t-fast); }
+    .story-link:hover { color:var(--brown); background:rgba(139,111,71,.08); }
+    .story-link:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+    .story-link__hint { margin-left:4px; font-size:.9em; color:var(--gold); }
     .cup__who, .cust__line, .listbtn__desc, .suddenbar, .overlay__box { overflow-wrap:anywhere; }
     .showdown { display:flex; flex-direction:column; gap:var(--sp-4); }
     @media (min-width:768px) {
@@ -349,6 +360,22 @@
     .flip { animation:flipIn .42s cubic-bezier(.2,.75,.3,1) backwards; animation-delay:calc(var(--i,0) * 130ms); }
     .rise { animation:riseIn .34s ease-out backwards; }
     .skiphint { font-size:var(--fs-tiny); color:var(--faint); margin-top:var(--sp-2); }
+
+    /* 首次互動教學：遮罩不攔截操作，只有目前目標會浮到遮罩上方 */
+    .tutorial-shade { position:fixed; inset:0; z-index:60; background:rgba(56,38,29,.48); pointer-events:none; animation:fadeIn .2s ease-out; }
+    .tutorial-target { position:relative; z-index:65 !important; border-radius:var(--radius); box-shadow:0 0 0 4px #fff7d6,0 0 0 8px var(--gold),0 12px 32px rgba(44,28,20,.38) !important; animation:tutorialPulse 1.3s ease-in-out infinite alternate; }
+    .tutorial-coach { position:fixed; left:0; right:0; bottom:calc(var(--sp-4) + env(safe-area-inset-bottom,0px)); z-index:80; display:flex; justify-content:center; padding:0 var(--sp-3); pointer-events:none; }
+    .tutorial-coach--top { top:calc(var(--sp-4) + env(safe-area-inset-top,0px)); bottom:auto; }
+    .tutorial-coach__box { width:min(560px,100%); padding:var(--sp-4); text-align:left; pointer-events:auto; }
+    .tutorial-coach__step { color:var(--gold); font-size:var(--fs-tiny); font-weight:900; letter-spacing:.12em; }
+    .tutorial-coach__title { color:var(--brown); font-size:var(--fs-lg); font-weight:900; margin-top:2px; }
+    .tutorial-coach__copy { color:var(--ink); font-size:var(--fs-sm); line-height:1.65; margin-top:var(--sp-1); }
+    .tutorial-coach__actions { display:flex; justify-content:space-between; align-items:center; gap:var(--sp-3); margin-top:var(--sp-3); }
+    .tutorial-note { color:var(--ink); font-size:var(--fs-sm); line-height:1.7; margin:var(--sp-2) 0 var(--sp-3); }
+    .bbtn:disabled { cursor:not-allowed; opacity:.38; transform:none; }
+    .bbtn.is-on:disabled { opacity:1; }
+
+    @keyframes tutorialPulse { from { filter:brightness(1); } to { filter:brightness(1.08); } }
 
     @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
     @keyframes flipIn { from { transform:rotateY(-96deg); opacity:0 } to { transform:none; opacity:1 } }
@@ -479,11 +506,19 @@ _S[3]=["gf/7pvf7S2yt86+HnqmB0fOq4u6n9OC4m9Xbte6m+ee249iDxdTb7rjS7POY8t5pqcDEuarA
 
 // ─── STORAGE (localStorage + legacy cookie) ──────────────
 const VS_NAME_KEY = "cafe-dawn-vs-name";
+const TUTORIAL_SEEN_KEY = "cafe-dawn-tutorial-seen-v1";
+const PENANA_URL = "https://www.penana.com/story/202645/%E8%A1%97%E8%A7%92%E7%8F%88%E5%95%A1%E5%BA%97-%E7%A0%B4%E6%9B%89-le-caf%C3%A9-purgatoire/issue/8";
 function loadVsName() {
   try { return (localStorage.getItem(VS_NAME_KEY) || "").trim(); } catch { return ""; }
 }
 function saveVsName(name) {
   try { localStorage.setItem(VS_NAME_KEY, name); } catch {}
+}
+function hasSeenTutorial() {
+  try { return localStorage.getItem(TUTORIAL_SEEN_KEY) === "1"; } catch { return false; }
+}
+function markTutorialSeen() {
+  try { localStorage.setItem(TUTORIAL_SEEN_KEY, "1"); } catch {}
 }
 const SKEY = "cafe-dawn-progress";
 const DEFAULT_SAVE = { unlocked: [false, false, false, false], anim: "full" };
@@ -642,8 +677,8 @@ function calcScore(dr, tp, ings, cust) {
   tags.forEach(t => { if (cust.likes.includes(t)) like++; if (cust.dislikes.includes(t)) dis++; });
   const spts = typeof sp === "number" ? sp : 0;
   const eff = ings.length === 1 ? 2 : ings.length === 2 ? 1 : 0;
-  // 總分不再壓成 0：搞砸的飲品要真的比普通飲品差，否則「少出牌」的破同分規則會讓爛牌獲勝
-  return { ...base, like, dis, sp: spts, eff, total: like - dis + spts + eff, spD: spts !== 0 ? cust.sp.d : null };
+  // 正式分數最低為 0；同為 0 分時仍交由既有破同分規則比較。
+  return { ...base, like, dis, sp: spts, eff, total: Math.max(0, like - dis + spts + eff), spD: spts !== 0 ? cust.sp.d : null };
 }
 
 function aiPlay(hand, cust, pool) {
@@ -751,9 +786,13 @@ function TList({ tags }) {
   return <div className="taglist">{Object.entries(c).map(([t, n]) => <Tag key={t} t={t} x={n} />)}</div>;
 }
 
-function BBtn({ item, sel, onClick }) {
+function BBtn({ item, sel, onClick, disabled, tutorialTarget }) {
   return (
-    <button className={cx("panel", "bbtn", sel && sel.id === item.id && "is-on")} onClick={() => onClick(item)}>
+    <button
+      className={cx("panel", "bbtn", sel && sel.id === item.id && "is-on", tutorialTarget && "tutorial-target")}
+      data-tutorial-target={tutorialTarget ? "true" : undefined}
+      onClick={() => onClick(item)}
+      disabled={disabled}>
       <div className="bbtn__icon">{item.icon}</div>
       <div className="bbtn__name">{item.name}</div>
       <div className="icard__tags">{item.tags.map((t, i) => <Tag key={i} t={t} />)}</div>
@@ -794,9 +833,9 @@ function CustCard({ c, readerName }) {
         <div className="cust__name">{c.name}</div>
         <div className="cust__line">「{line}」</div>
         <div className="cust__pref">
-          <span className="lbl">♡</span>
+          <span className="pref-label pref-label--like">喜歡</span>
           {c.likes.map((t, i) => <Tag key={i} t={t} />)}
-          {c.dislikes.length > 0 && <><span className="lbl" style={{ marginLeft: "4px" }}>✕</span>{c.dislikes.map((t, i) => <Tag key={i} t={t} />)}</>}
+          {c.dislikes.length > 0 && <><span className="pref-label pref-label--dislike">討厭</span>{c.dislikes.map((t, i) => <Tag key={i} t={t} />)}</>}
         </div>
         <div className="cust__sp">★ {c.sp.d}</div>
       </div>
@@ -854,15 +893,94 @@ function NameDialog({ initialName, onConfirm, onCancel }) {
   );
 }
 
+function TutorialPromptDialog({ onStart, onSkip }) {
+  const dialogRef = useRef(null);
+  const startRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    startRef.current.focus();
+    return () => { if (dialog.open) dialog.close(); };
+  }, []);
+  return (
+    <dialog ref={dialogRef} className="panel name-dialog" aria-labelledby="tutorial-prompt-title" aria-describedby="tutorial-prompt-copy"
+      onCancel={e => e.preventDefault()}>
+      <div className="name-form">
+        <div className="dialog-kicker">WELCOME TO CAFÉ DAWN</div>
+        <div className="dialog-title" id="tutorial-prompt-title">第一次來到破曉咖啡館嗎？</div>
+        <div className="dialog-copy" id="tutorial-prompt-copy">要先看一分鐘的玩法教學嗎？你會親手完成一杯飲品，之後也能從主選單重新練習。</div>
+        <div className="name-actions">
+          <button type="button" className="btn btn--ghost" onClick={onSkip}>直接開始</button>
+          <button ref={startRef} type="button" className="btn" onClick={onStart}>開始教學</button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function DebugDialog({ value, onChange, onConfirm, onCancel }) {
+  const dialogRef = useRef(null);
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    inputRef.current.focus();
+    return () => { if (dialog.open) dialog.close(); };
+  }, []);
+  const submit = e => {
+    e.preventDefault();
+    if (value) onConfirm(value);
+  };
+  return (
+    <dialog ref={dialogRef} className="panel name-dialog" aria-labelledby="debug-dialog-title"
+      onCancel={e => { e.preventDefault(); onCancel(); }}>
+      <form className="name-form" onSubmit={submit}>
+        <div className="dialog-kicker">SECRET MENU</div>
+        <label id="debug-dialog-title" htmlFor="debug-password">請輸入魔法咒語</label>
+        <input ref={inputRef} id="debug-password" className="name-input" type="password" autoComplete="off"
+          value={value} onChange={e => onChange(e.target.value)} />
+        <div className="name-actions">
+          <button type="button" className="btn btn--ghost" onClick={onCancel}>返回</button>
+          <button type="submit" className="btn" disabled={!value}>確定</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function TutorialCoach({ step, working, onStart, onSkip }) {
+  if (step > 4) return null;
+  const copy = [
+    { title:"先看懂客人的需求", text:"客人卡會直接寫出「喜歡」與「討厭」的風味；★ 則是達成條件時的特能加分。" },
+    { title:"選擇飲品基底", text:"這位客人喜歡甜味。請點選「可可」，先取得甜×2。" },
+    { title:"決定飲品溫度", text:"他也喜歡冷味。請點選「冰塊」。" },
+    { title:"加入一張食材", text:"請點選手牌中的「牛奶」。只用一張食材，還能獲得效率 +2。" },
+    { title:working ? "正在為飲品計分…" : "確認風味並出餐", text:working ? "稍等一下，結算畫面會把每個得分來源列出來。" : "預覽已顯示這杯飲品的最終風味。現在按下「出餐」。" },
+  ][step];
+  return (
+    <div className={cx("tutorial-coach", step >= 3 && "tutorial-coach--top")} role="status" aria-live="polite">
+      <div className="panel tutorial-coach__box">
+        <div className="tutorial-coach__step">練習步驟 {step + 1} / 5</div>
+        <div className="tutorial-coach__title">{copy.title}</div>
+        <div className="tutorial-coach__copy">{copy.text}</div>
+        <div className="tutorial-coach__actions">
+          <button type="button" className="btn btn--sm btn--ghost" onClick={onSkip}>略過教學</button>
+          {step === 0 && <button type="button" className="btn btn--sm" onClick={onStart} autoFocus>開始練習</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SBrk({ r, show }) {
   if (r.ko) return <div className="brk brk--ko">🦭 出局！</div>;
   if (r.bust) return <div className="brk brk--ko">💥 爆牌！</div>;
   if (!show) return <div className="brk">&nbsp;</div>;
   const items = [];
-  items.push(<span key="l">♡{r.like}</span>);
-  if (r.dis > 0) items.push(<span key="d"> ✕{r.dis}</span>);
-  if (r.sp !== 0) items.push(<span key="s" style={{ color: r.sp > 0 ? "var(--green)" : "var(--accent)" }}> ★{r.sp > 0 ? "+" : ""}{r.sp}</span>);
-  if (r.eff > 0) items.push(<span key="e" style={{ color: "var(--gold)" }}> 效+{r.eff}</span>);
+  items.push(<span key="l" style={{ color:"var(--green)" }}>喜歡 +{r.like}</span>);
+  if (r.dis > 0) items.push(<span key="d" style={{ color:"var(--accent)" }}> 討厭 −{r.dis}</span>);
+  if (r.sp !== 0) items.push(<span key="s" style={{ color: r.sp > 0 ? "var(--green)" : "var(--accent)" }}> ★特能 {r.sp > 0 ? "+" : ""}{r.sp}</span>);
+  if (r.eff > 0) items.push(<span key="e" style={{ color: "var(--gold)" }}> 效率 +{r.eff}</span>);
   return <div className="brk">{items.map((el, i) => <span className="brk__i" key={i} style={{ "--i": i }}>{el}</span>)}</div>;
 }
 
@@ -870,12 +988,12 @@ function MenuBtn({ onClick, children, className, disabled }) {
   return <button className={cx("panel", "listbtn", className)} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
-function Hero({ eyebrow, title, subtitle, icon }) {
+function Hero({ eyebrow, title, subtitle, icon, onTitleClick }) {
   return (
     <div>
       {icon && <div className="hero__icon">{icon}</div>}
       {eyebrow && <div className="hero__eyebrow">{eyebrow}</div>}
-      <div className="hero__title">{title}</div>
+      <div className={cx("hero__title", onTitleClick && "hero__title--secret")} onClick={onTitleClick}>{title}</div>
       {subtitle && <div className="hero__sub">{subtitle}</div>}
     </div>
   );
@@ -919,24 +1037,27 @@ function ICardFace({ c }) {
   );
 }
 
-function Hand({ cards, selected, onToggle, locked, flying }) {
+function Hand({ cards, selected, onToggle, locked, flying, tutorialActive, tutorialStep }) {
   return (
     <div className="hand">
       {cards.map((c, i) => {
         const slot = selected.indexOf(c.uid);
         const isSel = slot >= 0;
-        const dis = locked || (!isSel && selected.length >= 3);
+        const tutorialTarget = tutorialActive && tutorialStep === 3 && c.id === "milk";
+        const dis = locked || (tutorialActive && !tutorialTarget) || (!isSel && selected.length >= 3);
         return (
           <div
             key={c.uid}
-            className={cx("hand__slot", flying && isSel && "is-gone")}
+            className={cx("hand__slot", flying && isSel && "is-gone", tutorialTarget && "tutorial-target")}
+            data-tutorial-target={tutorialTarget ? "true" : undefined}
             style={{
               transform: handTf({ index: i, total: cards.length, selected: isSel, slot, selCount: selected.length, flying: flying && isSel }),
               "--off": isSel ? 0 : i - (cards.length - 1) / 2,
               "--z": isSel ? 30 + slot : 10 + i,
             }}
           >
-            <button className={cx("panel", "icard", isSel && "is-on")} onClick={() => onToggle(c.uid)} disabled={dis && !isSel}>
+            <button className={cx("panel", "icard", isSel && "is-on")} onClick={() => onToggle(c.uid)}
+              disabled={tutorialActive ? !tutorialTarget : dis && !isSel}>
               <ICardFace c={c} />
               {isSel && <div className="icard__check">{slot + 1}</div>}
             </button>
@@ -995,6 +1116,9 @@ function Game() {
   const [mode, setMode] = useState(null);
   const [vsName, setVsName] = useState(loadVsName);
   const [showVsName, setShowVsName] = useState(false);
+  const [showTutorialPrompt, setShowTutorialPrompt] = useState(false);
+  const [tutorialActive, setTutorialActive] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(0);
   const playerIdentity = mode === "vs" ? { name: vsName, icon: "👤" } : { name: "時葉", icon: "🌱" };
   const [unlocked, setUnlocked] = useState([false, false, false, false]);
   const [animSpeed, setAnimSpeed] = useState(() => prefersReduced() ? "off" : "full");
@@ -1025,22 +1149,52 @@ function Game() {
   const [serveHint, setServeHint] = useState("");
   const storyScrollRef = useRef(null);
   const timers = useRef([]);
+  const debugTapCount = useRef(0);
+  const debugTapTimer = useRef(null);
 
   const clearTimers = useCallback(() => { timers.current.forEach(clearTimeout); timers.current = []; }, []);
   useEffect(() => () => clearTimers(), [clearTimers]);
+  const resetDebugTaps = useCallback(() => {
+    debugTapCount.current = 0;
+    if (debugTapTimer.current) clearTimeout(debugTapTimer.current);
+    debugTapTimer.current = null;
+  }, []);
+  useEffect(() => () => resetDebugTaps(), [resetDebugTaps]);
+  useEffect(() => { if (phase !== "title") resetDebugTaps(); }, [phase, resetDebugTaps]);
 
   // Scroll story view back to top when story changes
   useEffect(() => { if (storyScrollRef.current) storyScrollRef.current.scrollTop = 0; }, [storyResult, phase]);
 
+  // 教學步驟切換時，把目前目標捲入視野並交給鍵盤焦點。
+  useEffect(() => {
+    if (!tutorialActive || tutorialStep > 4 || (tutorialStep === 4 && anim !== "idle")) return;
+    const timer = setTimeout(() => {
+      const target = document.querySelector('[data-tutorial-target="true"]');
+      if (!target) return;
+      target.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "center", inline: "center" });
+      if (tutorialStep > 0) {
+        const focusable = target.matches("button") ? target : target.querySelector("button");
+        if (focusable) focusable.focus({ preventScroll:true });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [tutorialActive, tutorialStep, anim]);
+
+  useEffect(() => {
+    if (tutorialActive && tutorialStep === 4 && anim === "result") setTutorialStep(5);
+  }, [tutorialActive, tutorialStep, anim]);
+
   // Load save on mount
   useEffect(() => {
     (async () => {
+      const tutorialSeen = hasSeenTutorial();
       const save = await loadSave();
       if (save) {
         if (save.unlocked) setUnlocked(save.unlocked);
         if (save.anim) setAnimSpeed(save.anim);
       }
       setPhase("title");
+      if (!tutorialSeen) setShowTutorialPrompt(true);
     })();
   }, []);
 
@@ -1070,8 +1224,65 @@ function Game() {
     clearTimers();
     setRes(null); setStoryResult(null); setServeHint(""); setAnim("idle");
     setSudden(null); setSuddenResult(null);
+    setTutorialActive(false); setTutorialStep(0);
     setMode(null); setPhase("title");
   }, [clearTimers]);
+
+  const leaveTutorial = useCallback(() => {
+    markTutorialSeen();
+    clearTimers();
+    setRes(null); setStoryResult(null); setServeHint(""); setAnim("idle");
+    setSudden(null); setSuddenResult(null);
+    setTutorialActive(false); setTutorialStep(0);
+    setMode(null); setPhase("title");
+  }, [clearTimers]);
+
+  const startTutorial = useCallback(() => {
+    clearTimers();
+    const tutorialHand = ["milk", "matcha", "lemon", "cream", "honey"].map(id => ({
+      ...INGS.find(c => c.id === id),
+      uid: "tutorial-" + id,
+    }));
+    setShowTutorialPrompt(false);
+    setTutorialActive(true); setTutorialStep(0); setMode("tutorial");
+    setOpps([]); setDiffPool(1); setGoal(1);
+    setPHand(tutorialHand); setPDeck([]);
+    setAiHands([]); setAiDecks([]); setAiTracks([]);
+    setCustDeck([{ ...CL[1], uid:"tutorial-customer" }]); setCustIdx(0);
+    setSelDr(null); setSelTp(null); setSelIn([]); setServeHint("");
+    setPTrack(0); setRes(null); setHist([]); setStoryResult(null); setAnim("idle");
+    setSudden(null); setSuddenResult(null); setPhase("playing");
+  }, [clearTimers]);
+
+  const skipTutorialPrompt = () => {
+    markTutorialSeen();
+    setShowTutorialPrompt(false);
+  };
+
+  const handleTitleTap = () => {
+    if (debugMode || debugLocked || showDebugPw || showTutorialPrompt) return;
+    if (debugTapCount.current === 0) {
+      debugTapTimer.current = setTimeout(resetDebugTaps, 3000);
+    }
+    debugTapCount.current += 1;
+    if (debugTapCount.current >= 5) {
+      resetDebugTaps();
+      setDebugPw("");
+      setShowDebugPw(true);
+    }
+  };
+
+  const confirmDebugPassword = value => {
+    if (_ck(value)) {
+      setDebugMode(true);
+      setShowDebugPw(false);
+      setDebugPw("");
+      return;
+    }
+    setDebugLocked(true);
+    setShowDebugPw(false);
+    setDebugPw("");
+  };
 
   const confirmVsName = name => {
     setVsName(name);
@@ -1095,19 +1306,37 @@ function Game() {
     setCustDeck(cd); setCustIdx(0);
     setSelDr(null); setSelTp(null); setSelIn([]); setServeHint("");
     setPTrack(0); setRes(null); setHist([]); setStoryResult(null); setAnim("idle");
+    setTutorialActive(false); setTutorialStep(0);
     setSudden(null); setSuddenResult(null); setPhase("playing");
   }, [clearTimers]);
 
   const toggleIn = u => {
     if (res || anim !== "idle") return;
+    if (tutorialActive) {
+      const card = pHand.find(c => c.uid === u);
+      if (tutorialStep !== 3 || !card || card.id !== "milk") return;
+      setSelIn([u]); setTutorialStep(4); setServeHint("");
+      return;
+    }
     setSelIn(p => p.includes(u) ? p.filter(x => x !== u) : p.length < 3 ? [...p, u] : p);
     setServeHint("");
   };
   const canServe = selDr && selTp && selIn.length >= 1;
-  const pickDr = v => { if (anim !== "idle") return; setSelDr(v); setServeHint(""); };
-  const pickTp = v => { if (anim !== "idle") return; setSelTp(v); setServeHint(""); };
+  const pickDr = v => {
+    if (anim !== "idle") return;
+    if (tutorialActive && (tutorialStep !== 1 || v.id !== "cocoa")) return;
+    setSelDr(v); setServeHint("");
+    if (tutorialActive) setTutorialStep(2);
+  };
+  const pickTp = v => {
+    if (anim !== "idle") return;
+    if (tutorialActive && (tutorialStep !== 2 || v.id !== "ice")) return;
+    setSelTp(v); setServeHint("");
+    if (tutorialActive) setTutorialStep(3);
+  };
 
   const tryServe = () => {
+    if (tutorialActive && tutorialStep !== 4) return;
     if (canServe) { serve(); return; }
     const missing = [];
     if (!selDr) missing.push("飲品基底");
@@ -1250,7 +1479,7 @@ function Game() {
     return (
       <>
       <Page
-        hero={<Hero eyebrow="A CARD GAME BY A WANDERING SOUL" title="最強咖啡師" subtitle="THE STRONGEST BARISTA" />}
+        hero={<Hero eyebrow="A CARD GAME BY A WANDERING SOUL" title="最強咖啡師" subtitle="THE STRONGEST BARISTA" onTitleClick={handleTitleTap} />}
         body={
           <div className="menulist">
             <MenuBtn onClick={() => { setMode("story"); setPhase("story_sel"); }}>
@@ -1274,21 +1503,14 @@ function Game() {
               {[["full", "完整"], ["fast", "快速"], ["off", "關閉"]].map(([v, l]) => (
                 <button key={v} className={cx("btn", "btn--sm", animSpeed !== v && "btn--ghost")} onClick={() => setSpeed(v)}>{l}</button>
               ))}
+              <button className="btn btn--sm btn--ghost" onClick={startTutorial}>？玩法教學</button>
             </div>
-            <div onClick={() => { if (!debugMode && !debugLocked && !showDebugPw) setShowDebugPw(true); }}
-              style={{ cursor: (!debugMode && !debugLocked && !showDebugPw) ? "pointer" : "default", userSelect: "none" }}>
+            <a className="story-link" href={PENANA_URL} target="_blank" rel="noopener noreferrer"
+              aria-label="前往 Penana 閱讀捧著紙盒的迷路靈魂故事，另開新分頁">
               「要是有人喜歡遊玩我設計的遊戲就好了。」<br />—— 捧著紙盒的迷路靈魂
-            </div>
+              <span className="story-link__hint" aria-hidden="true">↗</span>
+            </a>
             {saving && <div style={{ color: "var(--gold)", marginTop: "var(--sp-1)" }}>儲存中⋯</div>}
-            {showDebugPw && !debugMode && !debugLocked && (
-              <div className="row" style={{ marginTop: "var(--sp-2)", justifyContent: "center", flexWrap: "wrap" }}>
-                <span style={{ color: "var(--gold)", fontWeight: 800 }}>請輸入魔法咒語</span>
-                <input value={debugPw} onChange={e => setDebugPw(e.target.value)} autoFocus placeholder="⋯⋯" type="password"
-                  style={{ background: "var(--paper2)", border: "1.5px solid var(--line)", borderRadius: "8px", padding: "var(--sp-1) var(--sp-3)", fontSize: "var(--fs-sm)", color: "var(--brown)", outline: "none", width: "180px", textAlign: "center" }}
-                  onKeyDown={e => { if (e.key === "Enter") { if (_ck(debugPw)) { setDebugMode(true); setShowDebugPw(false); } else { setDebugLocked(true); setShowDebugPw(false); setDebugPw(""); } } }} />
-                <button className="btn--link" onClick={() => { setShowDebugPw(false); setDebugPw(""); }}>✕</button>
-              </div>
-            )}
             {debugMode && (
               <div style={{ marginTop: "var(--sp-2)" }}>
                 <div className="row" style={{ justifyContent: "center", flexWrap: "wrap" }}>
@@ -1316,6 +1538,11 @@ function Game() {
         }
       />
       {showVsName && <NameDialog initialName={vsName} onConfirm={confirmVsName} onCancel={() => setShowVsName(false)} />}
+      {showTutorialPrompt && <TutorialPromptDialog onStart={startTutorial} onSkip={skipTutorialPrompt} />}
+      {showDebugPw && !debugMode && !debugLocked && (
+        <DebugDialog value={debugPw} onChange={setDebugPw} onConfirm={confirmDebugPassword}
+          onCancel={() => { setShowDebugPw(false); setDebugPw(""); }} />
+      )}
       </>
     );
   }
@@ -1461,8 +1688,8 @@ function Game() {
   return (
     <div className="shell">
       <div className="topbar">
-        <div className="topbar__title">最強咖啡師</div>
-        <button className="btn btn--ghost btn--sm" onClick={exitToTitle}>退出主目錄</button>
+        <div className="topbar__title">{tutorialActive ? "最強咖啡師 · 練習教學" : "最強咖啡師"}</div>
+        <button className="btn btn--ghost btn--sm" onClick={tutorialActive ? leaveTutorial : exitToTitle}>{tutorialActive ? "略過教學" : "退出主目錄"}</button>
       </div>
 
       {sudden && (
@@ -1476,7 +1703,10 @@ function Game() {
           <div className="panel play__track" style={{ padding: "var(--sp-2) var(--sp-3)" }}>
             <TrackBars players={trackP} goal={goal} active={sudden ? sudden.ids : null} />
           </div>
-          <div className="play__cust"><CustCard c={curCust} readerName={mode === "vs" ? vsName : null} /></div>
+          <div className={cx("play__cust", tutorialActive && tutorialStep === 0 && "tutorial-target")}
+            data-tutorial-target={tutorialActive && tutorialStep === 0 ? "true" : undefined}>
+            <CustCard c={curCust} readerName={mode === "vs" ? vsName : null} />
+          </div>
           <div className={cx("play__opps", "opps", opps.length > 1 && "opps--many")}>
             {opps.map((o, i) => (
               <div className="panel opp" key={i}>
@@ -1494,15 +1724,24 @@ function Game() {
           <div>
             <div className="lbl center picker__lbl" style={{ marginBottom: "var(--sp-1)" }}>基底選擇</div>
             <div className="picker">
-              <div className="picker__grp">{DRINKS.map(d => <BBtn key={d.id} item={d} sel={selDr} onClick={pickDr} />)}</div>
+              <div className="picker__grp">{DRINKS.map(d => (
+                <BBtn key={d.id} item={d} sel={selDr} onClick={pickDr}
+                  disabled={tutorialActive && !(tutorialStep === 1 && d.id === "cocoa")}
+                  tutorialTarget={tutorialActive && tutorialStep === 1 && d.id === "cocoa"} />
+              ))}</div>
               <span className="plus">＋</span>
-              <div className="picker__grp">{TEMPS.map(t => <BBtn key={t.id} item={t} sel={selTp} onClick={pickTp} />)}</div>
+              <div className="picker__grp">{TEMPS.map(t => (
+                <BBtn key={t.id} item={t} sel={selTp} onClick={pickTp}
+                  disabled={tutorialActive && !(tutorialStep === 2 && t.id === "ice")}
+                  tutorialTarget={tutorialActive && tutorialStep === 2 && t.id === "ice"} />
+              ))}</div>
             </div>
           </div>
 
         </div>
 
-        <div className="play__serve">
+        <div className={cx("play__serve", tutorialActive && tutorialStep === 4 && anim === "idle" && "tutorial-target")}
+          data-tutorial-target={tutorialActive && tutorialStep === 4 && anim === "idle" ? "true" : undefined}>
           <div className="panel counter">
             <div className="counter__cup">
               <span>{selDr ? selDr.icon : "❔"}</span>
@@ -1521,14 +1760,20 @@ function Game() {
                   : <div className="counter__hint">選 1 個基底 ＋ 1 個溫度 ＋ 1～3 張食材</div>}
           </div>
           {inSudden
-            ? <button className="btn btn--lg" onClick={tryServe} disabled={anim !== "idle"}>出餐</button>
+            ? <button className="btn btn--lg" onClick={tryServe} disabled={anim !== "idle" || (tutorialActive && tutorialStep !== 4)}>出餐</button>
             : <button className="btn btn--lg" onClick={watchSudden} disabled={anim !== "idle"}>看加賽結果</button>}
         </div>
 
         <div className="play__hand">
-          <Hand cards={pHand} selected={selIn} onToggle={toggleIn} locked={anim !== "idle" || !inSudden} flying={anim !== "idle"} />
+          <Hand cards={pHand} selected={selIn} onToggle={toggleIn} locked={anim !== "idle" || !inSudden} flying={anim !== "idle"}
+            tutorialActive={tutorialActive} tutorialStep={tutorialStep} />
         </div>
       </div>
+
+      {tutorialActive && tutorialStep < 5 && anim === "idle" && <div className="tutorial-shade" aria-hidden="true"></div>}
+      {tutorialActive && tutorialStep < 5 && (
+        <TutorialCoach step={tutorialStep} working={anim !== "idle"} onStart={() => setTutorialStep(1)} onSkip={leaveTutorial} />
+      )}
 
       {/* 比牌 · 計分演出 */}
       {res && anim !== "idle" && anim !== "serve" && (
@@ -1546,7 +1791,9 @@ function Game() {
                     </div>
                   )}
                   <div style={{ fontWeight: 900, fontSize: "var(--fs-lg)", margin: "var(--sp-3) 0", color: res.winners.length === 1 ? (res.all[res.winners[0]].isP ? "var(--green)" : "var(--accent)") : "var(--gold)" }}>
-                    {res.winners.length === 0
+                    {tutorialActive
+                      ? "練習成功！這杯飲品得到 8 分。"
+                      : res.winners.length === 0
                       ? "全員出局！無人得分。"
                       : res.winners.length === 1
                         ? `${res.all[res.winners[0]].icon} ${res.all[res.winners[0]].name}的飲品最受歡迎！`
@@ -1555,11 +1802,18 @@ function Game() {
                           : `${res.winners.map(i => res.all[i].icon + res.all[i].name).join(" · ")} 並列最高分，各得 1 格！`}
                   </div>
                   <div className="lbl" style={{ marginBottom: "var(--sp-3)" }}>{trackP.map(p => `${p.icon}${p.track}`).join(" · ")}</div>
-                  <button className="btn" onClick={nextRound}>
-                    {sudden
-                      ? (res.winners.length === 1 ? "查看結果" : sudden.round >= SUDDEN_MAX ? "比累計分數" : "再加賽一回合")
-                      : willSudden ? "⚔️ 進入加賽" : gameOver ? "查看結果" : "下一位客人"}
-                  </button>
+                  {tutorialActive ? (
+                    <>
+                      <div className="tutorial-note">正式遊戲中，每回合最高分者前進一格；先抵達破曉格就獲勝！</div>
+                      <button className="btn" onClick={leaveTutorial}>完成教學</button>
+                    </>
+                  ) : (
+                    <button className="btn" onClick={nextRound}>
+                      {sudden
+                        ? (res.winners.length === 1 ? "查看結果" : sudden.round >= SUDDEN_MAX ? "比累計分數" : "再加賽一回合")
+                        : willSudden ? "⚔️ 進入加賽" : gameOver ? "查看結果" : "下一位客人"}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="skiphint">點一下可跳過演出</div>
